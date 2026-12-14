@@ -1,7 +1,7 @@
 <!-- MODAL: AGREGAR USUARIO -->
 <div class="modal fade" id="modalAgregarUsuario" tabindex="-1" aria-labelledby="tituloModalUsuario" aria-hidden="true"
     data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <div class="modal-content">
 
             <!-- Encabezado con el título y la "X" de cierre -->
@@ -19,7 +19,7 @@
                 <div class="modal-body">
 
                     <div class="mb-3">
-                        <label for="nombre_completo" class="form-label fw-semibold" onkeydown="return /[a-z, ]/i.test(event.key)">Nombre Completo <span
+                        <label for="nombre_completo" class="form-label fw-semibold">Nombre Completo <span
                                 class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="nombre_completo" name="nombre_completo"
                             aria-describedby="invalidFeedbackNombre" placeholder="Ej. Ana María López" required>
@@ -61,9 +61,9 @@
                                 class="text-danger">*</span></label>
                         <input type="email" class="form-control" id="correo" name="correo"
                             placeholder="usuario@empresa.com" autocomplete="off" readonly
-                            onfocus="this.removeAttribute('readonly')" ; aria-describedby="invalidFeedbackCorreo" required>
+                            onfocus="this.removeAttribute('readonly')" aria-describedby="invalidFeedbackCorreo" required>
                         <div id="invalidFeedbackCorreo" class="invalid-feedback">
-                            No cumple con la estrucuta de un correo.
+                            No cumple con la estructura de un correo.
                         </div>
                     </div>
 
@@ -73,9 +73,9 @@
                                     class="text-danger">*</span></label>
                             <input type="password" class="form-control" id="password" name="password"
                                 placeholder="••••••••" autocomplete="off" readonly
-                                onfocus="this.removeAttribute('readonly')" ; aria-describedby="invalidFeedbackPass" required>
+                                onfocus="this.removeAttribute('readonly')" aria-describedby="invalidFeedbackPass" required>
                             <div id="invalidFeedbackPass" class="invalid-feedback">
-                                La contraseña debe ser de minimo 8 caracteres, incluir numeros y simbolos
+                                La contraseña debe tener mínimo 8 caracteres e incluir letras, números y símbolos
                             </div>
                         </div>
 
@@ -96,12 +96,12 @@
 
                 <!-- Pie del Modal con botones de acción -->
                 <div class="modal-footer bg-light">
-                    <a type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                         <i class="fas fa-times me-1"></i>Cancelar
-                    </a>
-                    <a class="btn btn-primary" id="guardarUsuario">
+                    </button>
+                    <button type="button" class="btn btn-primary" id="guardarUsuario">
                         <i class="fas fa-save me-1"></i>Guardar Usuario
-                    </a>
+                    </button>
                 </div>
             </form>
 

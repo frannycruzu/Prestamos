@@ -1,10 +1,6 @@
 <?php
-session_start();
-
-if (!isset($_SESSION['user_login_status']) and $_SESSION['user_login_status'] != 1) {
-    header("Location: /sistema-prestamos/login.php");
-    exit;
-}
+require_once __DIR__ . '/config/auth.php';
+requerirSesionPagina();
 
 $ventana = "Inicio";
 $tituloPagina = $ventana . " | CrediGest";
@@ -15,19 +11,23 @@ $es_admin       = ($rol_usuario === 'Administrador');
 
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+    <meta name="base-url" content="<?= BASE_URL ?>">
+    <title><?= htmlspecialchars($tituloPagina) ?></title>
+
     <link rel="stylesheet" href="src/css/bootstrap.min.css">
 
     <link rel="stylesheet" href="src/css/datatables.min.css">
 
     <link rel="stylesheet" href="src/css/all.min.css">
 
-    <link rel="stylesheet" href="src/css/navbar.css">
+    <link rel="stylesheet" href="src/css/navbar.css?v=20261214">
+
+    <link rel="stylesheet" href="src/css/general.css?v=20261214">
 </head>
 
 <body>
@@ -39,26 +39,26 @@ $es_admin       = ($rol_usuario === 'Administrador');
         <!-- ÁREA DE CONTENIDO PRINCIPAL -->
         <div class="flex-grow-1 d-flex flex-column overflow-hidden" style="min-width: 0;">
             <!-- Barra Superior (Navbar) -->
-            <header class="navbar navbar-light bg-white border-bottom px-4 py-2 shadow-sm">
-                <div class="d-flex align-items-center">
-                    <button class="btn btn-outline-secondary btn-sm me-3" id="btnToggleSidebar">
+            <header class="navbar navbar-light bg-white border-bottom px-3 px-md-4 py-2 shadow-sm flex-shrink-0">
+                <div class="d-flex align-items-center" style="min-width: 0;">
+                    <button type="button" class="btn btn-outline-secondary btn-sm me-3" id="btnToggleSidebar" aria-label="Mostrar u ocultar menú">
                         <i class="fas fa-bars"></i>
                     </button>
                     <h5 class="mb-0 fw-semibold text-secondary" id="tituloModuloActual">Resumen General</h5>
                 </div>
-                <div class="text-muted small">
+                <div class="text-muted small d-none d-md-block text-nowrap">
                     <i class="far fa-calendar-alt me-1"></i> <span id="fechaActual"></span>
                 </div>
             </header>
 
             <!-- Contenedor dinámico donde se cargan las vistas/módulos -->
-            <main class="p-4 flex-grow-1 overflow-y-auto" id="contenedorVistas">
+            <main class="p-3 p-md-4 flex-grow-1 overflow-y-auto" id="contenedorVistas">
                 <!-- Aquí cargas tus archivos PHP o muestras/ocultas las vistas -->
                 <div class="contenedor">
                     <div class="container-fluid">
 
                         <!-- ENCABEZADO DE BIENVENIDA Y ACCESOS RÁPIDOS -->
-                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 encabezado-pagina">
                             <div>
                                 <h4 class="mb-0 fw-bold text-dark">
                                     <i class="fa-solid fa-chart-line text-primary me-2"></i>Resumen General
@@ -70,14 +70,14 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             </div>
 
                             <!-- Accesos Directos Operativos -->
-                            <div class="d-flex gap-2">
-                                <a href="recibos/cobrar.php" class="btn btn-success btn-sm fw-semibold">
+                            <div class="d-flex gap-2 acciones-encabezado">
+                                <a href="Caja/cobrosPrestamos.php" class="btn btn-success btn-sm fw-semibold">
                                     <i class="fa-solid fa-cash-register me-1"></i> Registrar Cobro
                                 </a>
-                                <a href="prestamos/apertura.php" class="btn btn-primary btn-sm fw-semibold">
+                                <a href="Prestamos/aperturaPrestamo.php" class="btn btn-primary btn-sm fw-semibold">
                                     <i class="fa-solid fa-hand-holding-dollar me-1"></i> Nuevo Préstamo
                                 </a>
-                                <a href="clientes/expediente.php" class="btn btn-outline-primary btn-sm fw-semibold">
+                                <a href="Clientes/mantenimientoCliente.php" class="btn btn-outline-primary btn-sm fw-semibold">
                                     <i class="fa-solid fa-user-plus me-1"></i> Nuevo Cliente
                                 </a>
                             </div>
@@ -87,7 +87,7 @@ $es_admin       = ($rol_usuario === 'Administrador');
                         <div class="row g-3 mb-3">
                             <?php if ($es_admin): ?>
                                 <!-- KPI 1: Solo Administrador -->
-                                <div class="col-md-6 col-xl-3">
+                                <div class="col-sm-6 col-xl-3">
                                     <div class="card border-0 shadow-sm border-start border-primary border-4 h-100">
                                         <div class="card-body py-3">
                                             <div class="d-flex justify-content-between align-items-center">
@@ -106,7 +106,7 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             <?php endif; ?>
 
                             <!-- KPI 2: Visible para Admin y Cajero -->
-                            <div class="<?= $es_admin ? 'col-md-6 col-xl-3' : 'col-md-4' ?>">
+                            <div class="<?= $es_admin ? 'col-sm-6 col-xl-3' : 'col-sm-6 col-lg-4' ?>">
                                 <div class="card border-0 shadow-sm border-start border-success border-4 h-100">
                                     <div class="card-body py-3">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -124,7 +124,7 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             </div>
 
                             <!-- KPI 3: Visible para Admin y Cajero -->
-                            <div class="<?= $es_admin ? 'col-md-6 col-xl-3' : 'col-md-4' ?>">
+                            <div class="<?= $es_admin ? 'col-sm-6 col-xl-3' : 'col-sm-6 col-lg-4' ?>">
                                 <div class="card border-0 shadow-sm border-start border-warning border-4 h-100">
                                     <div class="card-body py-3">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -142,7 +142,7 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             </div>
 
                             <!-- KPI 4: Visible para Admin y Cajero -->
-                            <div class="<?= $es_admin ? 'col-md-6 col-xl-3' : 'col-md-4' ?>">
+                            <div class="<?= $es_admin ? 'col-sm-6 col-xl-3' : 'col-sm-6 col-lg-4' ?>">
                                 <div class="card border-0 shadow-sm border-start border-danger border-4 h-100">
                                     <div class="card-body py-3">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -169,7 +169,9 @@ $es_admin       = ($rol_usuario === 'Administrador');
                                             <h6 class="mb-0 fw-bold"><i class="fa-solid fa-chart-column text-primary me-1"></i> Desembolsos vs. Cobros (Últimos 6 Meses)</h6>
                                         </div>
                                         <div class="card-body">
-                                            <canvas id="graficoFlujoMensual" height="105"></canvas>
+                                            <div class="position-relative" style="height: 280px;">
+                                                <canvas id="graficoFlujoMensual"></canvas>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -180,7 +182,9 @@ $es_admin       = ($rol_usuario === 'Administrador');
                                             <h6 class="mb-0 fw-bold"><i class="fa-solid fa-chart-pie text-primary me-1"></i> Estado de Cuotas Activas</h6>
                                         </div>
                                         <div class="card-body d-flex align-items-center justify-content-center">
-                                            <canvas id="graficoEstadoCuotas" height="190"></canvas>
+                                            <div class="position-relative w-100" style="height: 280px;">
+                                                <canvas id="graficoEstadoCuotas"></canvas>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -200,7 +204,7 @@ $es_admin       = ($rol_usuario === 'Administrador');
                                     </div>
                                     <div class="card-body p-0">
                                         <div class="table-responsive">
-                                            <table class="table table-sm table-hover align-middle mb-0 small">
+                                            <table class="table table-sm table-hover align-middle mb-0 small text-nowrap">
                                                 <thead class="table-light">
                                                     <tr>
                                                         <th>Prést.</th>
@@ -229,7 +233,7 @@ $es_admin       = ($rol_usuario === 'Administrador');
                                     </div>
                                     <div class="card-body p-0">
                                         <div class="table-responsive">
-                                            <table class="table table-sm table-hover align-middle mb-0 small">
+                                            <table class="table table-sm table-hover align-middle mb-0 small text-nowrap">
                                                 <thead class="table-light">
                                                     <tr>
                                                         <th>Fecha</th>
@@ -251,11 +255,11 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             <div class="card border-0 shadow-sm">
                                 <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
                                     <h6 class="mb-0 fw-bold"><i class="fa-solid fa-receipt text-success me-1"></i> Últimos Recibos Emitidos en Caja</h6>
-                                    <a href="recibos/consultar.php" class="btn btn-link btn-sm text-decoration-none p-0">Ver todos</a>
+                                    <a href="Caja/consultar.php" class="btn btn-link btn-sm text-decoration-none p-0">Ver todos</a>
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
-                                        <table class="table table-sm table-striped align-middle mb-0 small">
+                                        <table class="table table-sm table-striped align-middle mb-0 small text-nowrap">
                                             <thead class="table-light">
                                                 <tr>
                                                     <th>Recibo #</th>
@@ -289,11 +293,15 @@ $es_admin       = ($rol_usuario === 'Administrador');
     <!-- 3. JS de DataTables -->
     <script src="src/js/datatables.min.js"></script>
 
+    <script src="src/js/sweetalert2.all.min.js"></script>
+
     <script src="src/js/chart.umd.min.js"></script>
 
-    <script src="src/js/funciones.js"></script>
+    <script src="src/js/funciones.js?v=20261214"></script>
 
-    <script src="src/js/inicio.js"></script>
+    <script src="src/js/sidebar.js?v=20261214"></script>
+
+    <script src="src/js/inicio.js?v=20261214"></script>
 
 
 </body>

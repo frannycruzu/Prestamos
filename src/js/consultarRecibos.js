@@ -6,6 +6,14 @@ $(document).ready(function () {
   dtRecibos = $("#dtRecibos").DataTable({
     dom: "rtip", // Sin buscador nativo; usamos #buscadorRecibos con search().draw()
     pageLength: 15,
+    language: {
+      emptyTable: "No hay recibos para los filtros seleccionados.",
+      zeroRecords: "No se encontraron recibos con ese criterio.",
+      info: "Mostrando _START_ a _END_ de _TOTAL_ recibos",
+      infoEmpty: "Sin recibos",
+      infoFiltered: "(filtrado de _MAX_)",
+      paginate: { previous: "Anterior", next: "Siguiente" },
+    },
     order: [[0, "desc"]],
     columns: [
       {
@@ -13,20 +21,20 @@ $(document).ready(function () {
         className: "fw-bold",
         render: (d) => `#${d}`,
       },
-      { data: "fecha", render: (d) => formatoFecha(new Date(d)) },
+      { data: "fecha", render: (d) => formatoFecha(d) },
       {
         data: "numero_prestamo",
         className: "text-center",
 
-        render: (d) => `<span class="badge bg-light text-dark border">#${d}</span>`,
+        render: (d) => `<span class="badge bg-light text-dark border">#${escaparHtml(d)}</span>`,
       },
       {
         data: null,
         render: (d, t, row) =>
-          `<div><strong>${row.cliente}</strong></div><small class="text-muted">${row.numero_documento}</small>`,
+          `<div><strong>${escaparHtml(row.cliente)}</strong></div><small class="text-muted">${escaparHtml(row.numero_documento)}</small>`,
       },
-      { data: "tipo_pago" },
-      { data: "forma_pago" },
+      { data: "tipo_pago", render: $.fn.dataTable.render.text() },
+      { data: "forma_pago", render: $.fn.dataTable.render.text() },
       {
         data: "monto_recibo",
         className: "text-end fw-bold text-success",
@@ -83,7 +91,7 @@ $(document).ready(function () {
     },
     columns: [
       { data: "numero_cuota", className: "text-center fw-bold" },
-      { data: "fecha_pago", render: (d) => formatoFecha(new Date(d)) },
+      { data: "fecha_pago", render: (d) => formatoFecha(d) },
       { data: "seguro_aplicado", className: "text-end", render: (d) => formatearMoneda(d) },
       { data: "gasto_cierre_aplicado", className: "text-end", render: (d) => formatearMoneda(d) },
       { data: "mora_aplicada", className: "text-end text-danger", render: (d) => formatearMoneda(d) },
@@ -127,8 +135,6 @@ $(document).ready(function () {
 
   // Cargar datos desde el servidor
   function cargarRecibos() {
-        console.log("e")
-
     $.post(
       "../ajax/Recibos.php",
       {
@@ -138,7 +144,6 @@ $(document).ready(function () {
         estado: $("#filtroEstadoRecibo").val(),
       },
       function (res) {
-        console.log("e",res)
         if (res.status !== "ok") return;
         dtRecibos.clear().rows.add(res.data).search($("#buscadorRecibos").val()).draw();
       },
@@ -170,7 +175,7 @@ $(document).ready(function () {
     $("#det_cedula").text(recibo.numero_documento);
     $("#det_prestamo").text(recibo.numero_prestamo);
     $("#det_cajero").text(recibo.cajero || "Sistema");
-    $("#det_fecha").text(formatoFecha(new Date(recibo.fecha)));
+    $("#det_fecha").text(formatoFecha(recibo.fecha));
     $("#det_tipo_pago").text(recibo.tipo_pago);
     $("#det_forma_pago").text(recibo.forma_pago);
     $("#det_monto_total").text(formatearMoneda(recibo.monto_recibo));

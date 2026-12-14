@@ -9,6 +9,6 @@
 
 <script src="../src/js/sweetalert2.all.min.js"></script>
 
-<script src="../src/js/sidebar.js"></script>
+<script src="../src/js/funciones.js?v=20261214"></script>
 
-<script src="../src/js/funciones.js?v=20261212-1"></script>
+<script src="../src/js/sidebar.js?v=20261214"></script>

@@ -1,8 +1,9 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../config/auth.php';
+requerirSesionAjax();
 require_once __DIR__ . '/../config/conexion.php';
-require_once "../funciones.php";
+require_once __DIR__ . '/../funciones.php';
 
 if (isset($_GET['getPrestamos'])) {
     header('Content-Type: application/json; charset=utf-8');
@@ -188,12 +189,48 @@ if (isset($_POST['guardarPrestamo'])) {
     $con = new DB();
     $id_usuario = $_SESSION['id_usuario'] ?? null; // Asegúrate de que el usuario esté autenticado y la sesión esté iniciada
     try {
-        $clientes_id = (int) $_POST['clientes_id'];
-        $monto = (float) $_POST['monto'];
-        $cuotas = json_decode($_POST['cuotas'], true);
+        $clientes_id = (int) ($_POST['clientes_id'] ?? 0);
+        $monto = round((float) ($_POST['monto'] ?? 0), 2);
+        $plazos = (int) ($_POST['plazos'] ?? 0);
+        $cuotas = json_decode($_POST['cuotas'] ?? '[]', true);
 
-        if ($clientes_id <= 0 || $monto <= 0 || empty($cuotas)) {
+        if ($clientes_id <= 0 || $monto <= 0 || $plazos <= 0 || !is_array($cuotas) || empty($cuotas)) {
             echo json_encode(['status' => 'error', 'message' => 'Datos incompletos o proyección de cuotas vacía.']);
+            exit;
+        }
+
+        foreach (['tipos_prestamos_id', 'tipos_amortizacion_id', 'tipos_cuotas_id'] as $campo) {
+            if ((int) ($_POST[$campo] ?? 0) <= 0) {
+                echo json_encode(['status' => 'error', 'message' => 'Seleccione el tipo de préstamo, la amortización y la frecuencia.']);
+                exit;
+            }
+        }
+
+        $fechaValida = function ($f) {
+            $d = DateTime::createFromFormat('!Y-m-d', (string) $f);
+            return $d && $d->format('Y-m-d') === $f;
+        };
+        if (!$fechaValida($_POST['fecha_apertura'] ?? '') || !$fechaValida($_POST['fecha_primer_pago'] ?? '')) {
+            echo json_encode(['status' => 'error', 'message' => 'Las fechas del préstamo no son válidas.']);
+            exit;
+        }
+
+        // La proyección enviada debe coincidir con el préstamo: misma cantidad de cuotas
+        // y la suma del capital debe ser igual al monto prestado.
+        if (count($cuotas) !== $plazos) {
+            echo json_encode(['status' => 'error', 'message' => 'La cantidad de cuotas no coincide con los plazos. Vuelva a calcular la tabla.']);
+            exit;
+        }
+        $sumaCapital = 0.0;
+        foreach ($cuotas as $c) {
+            if (!is_array($c) || !$fechaValida($c['fecha_pago'] ?? '') || (float) ($c['valor_cuota'] ?? 0) <= 0) {
+                echo json_encode(['status' => 'error', 'message' => 'La tabla de cuotas contiene datos inválidos. Vuelva a calcularla.']);
+                exit;
+            }
+            $sumaCapital += (float) $c['capital'];
+        }
+        if (abs(round($sumaCapital, 2) - $monto) > 0.05) {
+            echo json_encode(['status' => 'error', 'message' => 'El capital de la tabla de cuotas no coincide con el monto. Vuelva a calcular la tabla.']);
             exit;
         }
 
@@ -202,8 +239,8 @@ if (isset($_POST['guardarPrestamo'])) {
 
         $credito = deudaActivaCliente($clientes_id, $con);
 
-        if (empty($credito)) {
-            echo json_encode(['status' => 'error', 'message' => 'El cliente seleccionado no existe.']);
+        if (empty($credito) || $credito[0]['limite_credito'] === null) {
+            echo json_encode(['status' => 'error', 'message' => 'El cliente seleccionado no existe o no tiene límite de crédito.']);
             exit;
         }
 
@@ -236,7 +273,7 @@ if (isset($_POST['guardarPrestamo'])) {
             $monto,
             $monto, // capital_pendiente inicial = monto
             (float) $_POST['tasa'],
-            (int) $_POST['plazos'],
+            $plazos,
             $_POST['fecha_apertura'],
             $_POST['fecha_primer_pago'],
             (float) $_POST['gasto_cierre'],
@@ -284,7 +321,9 @@ if (isset($_POST['guardarPrestamo'])) {
             ];
 
             // Tipos: 2 enteros (ii) + 1 fecha (s) + 6 decimales (dddddd)
-            $con->insert($sqlCuota, "iisdddddd", $paramsCuota);
+            if ($con->insert($sqlCuota, "iisdddddd", $paramsCuota) <= 0) {
+                throw new Exception("No se pudo registrar la cuota #" . (int) $c['numero_cuota'] . ".");
+            }
         }
 
         // 4. Confirmar toda la operación
@@ -296,8 +335,9 @@ if (isset($_POST['guardarPrestamo'])) {
             'id_prestamo' => $idPrestamo,
             'message' => "Préstamo registrado correctamente con " . count($cuotas) . " cuotas."
         ]);
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
         $con->rollback();
+        error_log('guardarPrestamo: ' . $e->getMessage());
         echo json_encode([
             'status' => 'error',
             'message' => 'Error al guardar el préstamo: ' . $e->getMessage()

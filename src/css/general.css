@@ -64,3 +64,118 @@ CSS para el Slider de Rango Doble
     border: 2px solid #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,0.3);
 }
+
+/* =========================================================
+   AJUSTES RESPONSIVOS GENERALES
+   ========================================================= */
+
+/* Botón extra pequeño (Bootstrap 5 ya no lo trae) */
+.btn-xs {
+    padding: 0.1rem 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    border-radius: 0.25rem;
+}
+
+/* Las tablas de DataTables hacen scroll horizontal en lugar de desbordar la página */
+div.dt-container .dt-layout-table > .dt-layout-cell,
+div.dt-container .dt-layout-row.dt-layout-table {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+div.dt-container table.dataTable {
+    width: 100% !important;
+}
+
+/* Pestañas que se desplazan horizontalmente en pantallas pequeñas */
+.nav-tabs.card-header-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+.nav-tabs.card-header-tabs .nav-link {
+    white-space: nowrap;
+}
+
+/* Grupos de botones tipo "radio" que pueden pasar a varias líneas */
+.btn-group.btn-group-wrap {
+    flex-wrap: wrap;
+}
+
+/* Contenido principal */
+@media (max-width: 767.98px) {
+    #contenedorVistas,
+    main.flex-grow-1 {
+        padding: 0.85rem !important;
+    }
+
+    #contenedorVistas .container-fluid,
+    main.flex-grow-1 .container-fluid {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* Títulos más compactos */
+    main h4 {
+        font-size: 1.15rem;
+    }
+
+    /* Tablas más compactas */
+    .table {
+        font-size: 0.85rem;
+    }
+
+    .table td,
+    .table th {
+        white-space: nowrap;
+    }
+
+    /* Botones de la cabecera de cada página ocupan el ancho disponible */
+    .encabezado-pagina {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .encabezado-pagina .acciones-encabezado {
+        flex-wrap: wrap;
+    }
+
+    .encabezado-pagina .acciones-encabezado > .btn,
+    .encabezado-pagina > .btn {
+        flex: 1 1 auto;
+    }
+
+    /* Grupos de botones de selección: cada opción en su propia fila */
+    .btn-group.btn-group-wrap {
+        flex-direction: column;
+    }
+
+    .btn-group.btn-group-wrap > .btn {
+        border-radius: 0.375rem !important;
+        margin-left: 0 !important;
+        margin-bottom: 0.25rem;
+    }
+
+    /* Ventanas emergentes de SweetAlert más cómodas en móvil */
+    .swal2-popup {
+        font-size: 0.9rem !important;
+    }
+}
+
+/* Lista de resultados de la búsqueda rápida de préstamos */
+#resultadosBusquedaRapida {
+    max-height: 320px;
+    overflow-y: auto;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto !important;
+}
+
+/* Montos de las tarjetas KPI: se reducen para no partirse en dos líneas */
+h4[id^="kpi_"] {
+    font-size: clamp(1.05rem, 1.35vw + 0.3rem, 1.5rem);
+    white-space: nowrap;
+}

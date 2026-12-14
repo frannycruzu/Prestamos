@@ -1,11 +1,17 @@
     <?php require_once __DIR__ . '/config/app.php'; ?>
 
-    <nav id="sidebar" class="d-flex flex-column">
+    <!-- Fondo oscuro que cubre el contenido cuando el menú está abierto en móvil -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <nav id="sidebar" class="d-flex flex-column" aria-label="Menú principal">
         <!-- Logo / Nombre del Sistema -->
         <div class="sidebar-header d-flex align-items-center justify-content-between">
             <span class="fs-5 fw-bold text-white">
                 <i class="fas fa-landmark text-primary me-2"></i>CrediGest
             </span>
+            <button type="button" class="btn btn-sm text-white-50 d-lg-none" id="btnCerrarSidebar" aria-label="Cerrar menú">
+                <i class="fas fa-times"></i>
+            </button>
         </div>
 
         <ul class="nav flex-column mb-auto pb-4">
@@ -37,8 +43,8 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a href="#prestamos-renovacion" class="nav-link" data-vista="prestamos-renovacion">
-                    <i class="fas fa-sync-alt menu-icon"></i> Renovaciones
+                <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">
+                    <i class="fas fa-sync-alt menu-icon"></i> Renovaciones <small class="ms-auto badge bg-secondary">Pronto</small>
                 </a>
             </li>
             <li class="nav-item">
@@ -70,31 +76,33 @@
                 <div class="collapse submenu" id="menuCatalogos">
                     <ul class="nav flex-column">
                         <li class="nav-item">
-                            <a href="#cat-tipos-prestamo" class="nav-link" data-vista="cat-tipos-prestamo">Tipos de Préstamo</a>
+                            <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">Tipos de Préstamo</a>
                         </li>
                         <li class="nav-item">
-                            <a href="#cat-documentos" class="nav-link" data-vista="cat-documentos">Tipos de Documento</a>
+                            <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">Tipos de Documento</a>
                         </li>
                         <li class="nav-item">
-                            <a href="#cat-metodos-pago" class="nav-link" data-vista="cat-metodos-pago">Métodos de Pago</a>
+                            <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">Métodos de Pago</a>
                         </li>
                     </ul>
                 </div>
             </li>
+            <?php if (($_SESSION['rol'] ?? '') === 'Administrador'): ?>
             <li class="nav-item">
                 <a href="<?= BASE_URL ?>/Configuracion/usuarios.php" class="nav-link" data-vista="config-usuarios">
                     <i class="fas fa-user-shield menu-icon"></i> Usuarios y Accesos
                 </a>
             </li>
+            <?php endif; ?>
         </ul>
 
         <!-- Pie del Sidebar (Usuario en sesión) -->
         <div class="p-3 border-top border-secondary d-flex align-items-center justify-content-between" style="background-color: #0f172a;">
             <div class="small">
-                <div class="text-white fw-semibold" id="lblUsuarioSesion"><?php echo $_SESSION['nombre_completo'] ?></div>
+                <div class="text-white fw-semibold text-truncate" id="lblUsuarioSesion" style="max-width: 170px;"><?= htmlspecialchars($_SESSION['nombre_completo'] ?? 'Usuario', ENT_QUOTES, 'UTF-8') ?></div>
                 <span class="text-success" style="font-size: 0.75rem;"><i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>En línea</span>
             </div>
-            <a href="/sistema-prestamos/login.php?logout" class="cerrarSesion btn btn-sm btn-outline-danger" title="Cerrar sesión">
+            <a href="<?= BASE_URL ?>/login.php?logout" class="cerrarSesion btn btn-sm btn-outline-danger" title="Cerrar sesión">
                 <i class="fas fa-sign-out-alt"></i>
             </a>
         </div>

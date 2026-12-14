@@ -1,6 +1,6 @@
     <!-- MODAL BUSCAR CLIENTE -->
     <div class="modal fade" id="modalBuscarCliente" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-lg-down">
             <div class="modal-content">
                 <div class="modal-header bg-dark text-white">
                     <h5 class="modal-title"><i class="fas fa-users me-2"></i>Seleccionar Cliente</h5>

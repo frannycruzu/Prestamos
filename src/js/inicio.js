@@ -1,12 +1,6 @@
 $(document).ready(function () {
   const esAdmin = $("#rol_usuario_actual").val() === "Administrador";
-
-  // const formatoRD = (valor) => {
-  //     return 'RD$ ' + Number(valor || 0).toLocaleString('es-DO', {
-  //         minimumFractionDigits: 2,
-  //         maximumFractionDigits: 2
-  //     });
-  // };
+  const e = escaparHtml;
 
   $.ajax({
     type: "POST",
@@ -35,20 +29,20 @@ $(document).ready(function () {
 
       // 2. Renderizar Tabla de Cuotas Vencidas
       let htmlVencidas = "";
-      if (res.vencidas.length === 0) {
+      if (!res.vencidas || res.vencidas.length === 0) {
         htmlVencidas = `<tr><td colspan="7" class="text-center text-muted py-3">No hay cuotas vencidas actualmente.</td></tr>`;
       } else {
         res.vencidas.forEach((v) => {
           htmlVencidas += `
                         <tr>
-                            <td class="fw-bold">#${v.numero_prestamo}</td>
-                            <td>${v.cliente}</td>
-                            <td>${v.telefono || "-"}</td>
-                            <td class="text-center">${v.numero_cuota}</td>
-                            <td class="text-center"><span class="badge bg-danger">${v.dias_atraso} d</span></td>
+                            <td class="fw-bold">#${e(v.numero_prestamo)}</td>
+                            <td>${e(v.cliente)}</td>
+                            <td>${v.telefono ? `<a href="tel:${e(v.telefono)}" class="text-decoration-none">${e(formatearTelefono(v.telefono))}</a>` : "-"}</td>
+                            <td class="text-center">${e(v.numero_cuota)}</td>
+                            <td class="text-center"><span class="badge bg-danger">${e(v.dias_atraso)} d</span></td>
                             <td class="text-end fw-bold text-danger">${formatearMoneda(v.balance)}</td>
                             <td class="text-center">
-                                <a href="recibos/cobrar.php?prestamo_id=${v.id_prestamos}" class="btn btn-outline-success btn-xs py-0 px-2" title="Registrar Cobro">
+                                <a href="Caja/cobrosPrestamos.php?prestamo_id=${encodeURIComponent(v.id_prestamos)}" class="btn btn-outline-success btn-xs" title="Registrar Cobro">
                                     <i class="fa-solid fa-dollar-sign"></i>
                                 </a>
                             </td>
@@ -59,17 +53,17 @@ $(document).ready(function () {
 
       // 3. Renderizar Tabla de Próximos Vencimientos
       let htmlProximos = "";
-      if (res.proximos.length === 0) {
+      if (!res.proximos || res.proximos.length === 0) {
         htmlProximos = `<tr><td colspan="4" class="text-center text-muted py-3">Sin cobros programados en los próximos 3 días.</td></tr>`;
       } else {
         res.proximos.forEach((p) => {
           htmlProximos += `
                         <tr>
-                            <td>${p.fecha_pago}</td>
-                            <td>${p.cliente} <small class="text-muted">(#${p.numero_prestamo})</small></td>
+                            <td>${formatoFecha(p.fecha_pago)}</td>
+                            <td>${e(p.cliente)} <small class="text-muted">(#${e(p.numero_prestamo)})</small></td>
                             <td class="text-end fw-semibold">${formatearMoneda(p.balance)}</td>
                             <td class="text-center">
-                                <a href="recibos/cobrar.php?prestamo_id=${p.id_prestamos}" class="btn btn-outline-primary btn-xs py-0 px-2">
+                                <a href="Caja/cobrosPrestamos.php?prestamo_id=${encodeURIComponent(p.id_prestamos)}" class="btn btn-outline-primary btn-xs" title="Ir a cobrar">
                                     <i class="fa-solid fa-arrow-right"></i>
                                 </a>
                             </td>
@@ -81,35 +75,37 @@ $(document).ready(function () {
       // 4. Gráficos y Bitácora (Solo Administrador)
       if (esAdmin && res.admin) {
         renderizarGraficosAdmin(res.admin);
-        renderizarUltimosRecibos(res.admin.ultimos_recibos, formatearMoneda);
+        renderizarUltimosRecibos(res.admin.ultimos_recibos || []);
       }
     },
   });
 
-  function renderizarGraficosAdmin(adminData) {
-    // Gráfico de Barras: Desembolsos vs Cobros
-    const labelsMes = adminData.flujo_mensual.map((item) => item.mes);
-    const dataDesembolsos = adminData.flujo_mensual.map((item) =>
-      parseFloat(item.total_desembolso),
-    );
-    const dataCobros = adminData.flujo_mensual.map((item) =>
-      parseFloat(item.total_cobro),
-    );
+  function nombreMes(yyyymm) {
+    const [anio, mes] = String(yyyymm).split("-");
+    const f = new Date(+anio, +mes - 1, 1);
+    const txt = f.toLocaleDateString("es-DO", { month: "short", year: "numeric" });
+    return txt.charAt(0).toUpperCase() + txt.slice(1);
+  }
 
+  function renderizarGraficosAdmin(adminData) {
+    if (typeof Chart === "undefined") return;
+    const flujo = adminData.flujo_mensual || [];
+
+    // Gráfico de Barras: Desembolsos vs Cobros
     new Chart(document.getElementById("graficoFlujoMensual"), {
       type: "bar",
       data: {
-        labels: labelsMes,
+        labels: flujo.map((item) => nombreMes(item.mes)),
         datasets: [
           {
             label: "Desembolsado (RD$)",
-            data: dataDesembolsos,
+            data: flujo.map((item) => parseFloat(item.total_desembolso) || 0),
             backgroundColor: "#0d6efd",
             borderRadius: 4,
           },
           {
             label: "Cobrado (RD$)",
-            data: dataCobros,
+            data: flujo.map((item) => parseFloat(item.total_cobro) || 0),
             backgroundColor: "#198754",
             borderRadius: 4,
           },
@@ -117,25 +113,39 @@ $(document).ready(function () {
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false,
         scales: { y: { beginAtZero: true } },
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: ${formatearMoneda(ctx.parsed.y)}`,
+            },
+          },
+        },
       },
     });
 
     // Gráfico de Dona: Estado de Cuotas
-    const ec = adminData.estados_cuotas;
+    const ec = adminData.estados_cuotas || {};
     new Chart(document.getElementById("graficoEstadoCuotas"), {
       type: "doughnut",
       data: {
         labels: ["Al Día / Pendientes", "Pagadas", "Vencidas"],
         datasets: [
           {
-            data: [ec.al_dia || 0, ec.pagadas || 0, ec.vencidas || 0],
+            data: [
+              parseInt(ec.al_dia) || 0,
+              parseInt(ec.pagadas) || 0,
+              parseInt(ec.vencidas) || 0,
+            ],
             backgroundColor: ["#ffc107", "#198754", "#dc3545"],
           },
         ],
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false,
         plugins: { legend: { position: "bottom" } },
       },
     });
@@ -143,19 +153,22 @@ $(document).ready(function () {
 
   function renderizarUltimosRecibos(recibos) {
     let html = "";
+    if (recibos.length === 0) {
+      html = `<tr><td colspan="7" class="text-center text-muted py-3">Aún no hay recibos emitidos.</td></tr>`;
+    }
     recibos.forEach((r) => {
       html += `
                 <tr>
-                    <td class="fw-bold">#${r.numero_recibo}</td>
-                    <td>${r.fecha}</td>
-                    <td>${r.cliente}</td>
-                    <td>#${r.numero_prestamo}</td>
-                    <td>${r.tipo_pago} <small class="text-muted">(${r.forma_pago})</small></td>
+                    <td class="fw-bold">#${e(r.numero_recibo)}</td>
+                    <td>${formatoFecha(r.fecha)}</td>
+                    <td>${e(r.cliente)}</td>
+                    <td>#${e(r.numero_prestamo)}</td>
+                    <td>${e(r.tipo_pago)} <small class="text-muted">(${e(r.forma_pago)})</small></td>
                     <td class="text-end fw-bold text-success">${formatearMoneda(r.monto_recibo)}</td>
-                    <td>${r.cajero}</td>
+                    <td>${e(r.cajero)}</td>
                 </tr>`;
     });
-    
+
     $("#tbodyUltimosRecibos").html(html);
   }
 });

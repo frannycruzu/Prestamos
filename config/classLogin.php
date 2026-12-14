@@ -1,10 +1,7 @@
 <?php
 
-require_once __DIR__ . '/../vendor/autoload.php';
-
-// Carga las variables del archivo .env desde la raíz del proyecto
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/..');
-$dotenv->safeLoad();
+// Carga el .env y la constante BASE_URL
+require_once __DIR__ . '/app.php';
 
 /**
  * Clase Login
@@ -50,10 +47,10 @@ class Login
         }
 
         try {
-            $host = $_ENV['DB_HOST'];
-            $db   = $_ENV['DB_NAME'];
-            $user = $_ENV['DB_USER'];
-            $pass = $_ENV['DB_PASSWORD'];
+            $host = $_ENV['DB_HOST'] ?? 'localhost';
+            $db   = $_ENV['DB_NAME'] ?? '';
+            $user = $_ENV['DB_USER'] ?? 'root';
+            $pass = $_ENV['DB_PASSWORD'] ?? '';
 
             $this->db_connection = new PDO(
                 "mysql:host=$host;dbname=$db;charset=utf8mb4",
@@ -84,8 +81,8 @@ class Login
             $result_row = $stmt->fetch();
 
             if ($result_row) {
-                // Verifica que el estado sea 'Activo' (definido así en tu tabla usuarios)
-                if ($result_row->estado === 1) {
+                // Verifica que el usuario esté activo (estado = 1)
+                if ((int) $result_row->estado === 1) {
 
                     // Verifica la contraseña contra el hash generado con password_hash(..., PASSWORD_DEFAULT)
                     if (password_verify($passwordInput, $result_row->password_hash)) {
@@ -137,7 +134,8 @@ class Login
 
         session_destroy();
         $this->messages[] = "Has sido desconectado.";
-        header("Location: /sistema-prestamos/login.php");
+        header("Location: " . BASE_URL . "/login.php");
+        exit;
     }
 
     /**

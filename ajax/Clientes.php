@@ -1,9 +1,10 @@
 <?php
 
 // Inicializa la sesion y carga la conexion y las funciones compartidas
-session_start();
+require_once __DIR__ . '/../config/auth.php';
+requerirSesionAjax();
 require_once __DIR__ . '/../config/conexion.php';
-require_once "../funciones.php";
+require_once __DIR__ . '/../funciones.php';
 
 // Envia una respuesta JSON y termina la solicitud
 function responderCliente($status, $message, $extra = array(), $httpStatus = 200)
@@ -70,19 +71,20 @@ function validarPersonaGarante($persona, $clientProfile)
         'correo' => 60
     );
     foreach ($lengthLimits as $field => $limit) {
-        if (isset($persona[$field]) && strlen((string) $persona[$field]) > $limit) {
+        if (isset($persona[$field]) && mb_strlen((string) $persona[$field]) > $limit) {
             return 'Uno de los datos personales excede el máximo permitido.';
         }
-        $documento = (string) $persona['numero_documento'];
-        $tipoDocumento = (int) $persona['tipos_documentos_id'];
-        $documentoValido = $tipoDocumento === 1
-            ? ctype_digit($documento) && strlen($documento) === 11
-            : ($tipoDocumento === 2 && preg_match('/^[a-zA-Z0-9]{1,13}$/', $documento) === 1);
-        if (!$documentoValido ||
-            !validarNombreCliente(trim((string) $persona['nombres_cliente'])) ||
-            !validarNombreCliente(trim((string) $persona['apellidos_clientes']))) {
-            return 'Revise el tipo y número de documento y que los nombres contengan solo letras.';
-        }
+    }
+
+    $documento = (string) $persona['numero_documento'];
+    $tipoDocumento = (int) $persona['tipos_documentos_id'];
+    $documentoValido = $tipoDocumento === 1
+        ? ctype_digit($documento) && strlen($documento) === 11
+        : ($tipoDocumento === 2 && preg_match('/^[a-zA-Z0-9]{1,13}$/', $documento) === 1);
+    if (!$documentoValido ||
+        !validarNombreCliente(trim((string) $persona['nombres_cliente'])) ||
+        !validarNombreCliente(trim((string) $persona['apellidos_clientes']))) {
+        return 'Revise el tipo y número de documento y que los nombres contengan solo letras.';
     }
 
     if (!validarFechaCliente((string) $persona['fecha_nacimiento'])) {
@@ -469,14 +471,14 @@ if (isset($_POST['guardarExpediente'])) {
 // Filtra expedientes por rango, estado, estado civil, nacionalidad, texto y perfil
 if (isset($_GET['getClientes'])) {
 
-    $parametros = $_GET['parametros'];
-    $rango_min = $parametros['rangoMin'];
-    $rango_max = $parametros['rangoMax'];
-    $input = $parametros['input'];
-    $estado_civil = $parametros['estado_civil'];
-    $estado = $parametros['estado'];
-    $nacionalidad = $parametros['nacionalidad'];
-    $garante = $parametros['garante'];
+    $parametros = isset($_GET['parametros']) && is_array($_GET['parametros']) ? $_GET['parametros'] : array();
+    $rango_min = (int) ($parametros['rangoMin'] ?? 0);
+    $rango_max = (int) ($parametros['rangoMax'] ?? 500000);
+    $input = trim((string) ($parametros['input'] ?? ''));
+    $estado_civil = (string) ($parametros['estado_civil'] ?? '');
+    $estado = (string) ($parametros['estado'] ?? '');
+    $nacionalidad = (string) ($parametros['nacionalidad'] ?? '');
+    $garante = (string) ($parametros['garante'] ?? '');
 
     $where = "and (t1.limite_credito BETWEEN ? and ? OR t1.limite_credito IS NULL) ";
 
@@ -511,13 +513,14 @@ if (isset($_GET['getClientes'])) {
     if ($input != "") {
         $parametros_sql[] = "%" . $input . "%";
         $param_type .= "s";
-        $where .= "and CONCAT_WS(' ', t1.nombres_cliente, t1.apellidos_clientes, t1.numero_documento, t3.numero) LIKE ?";
+        $where .= "and CONCAT_WS(' ', t1.nombres_cliente, t1.apellidos_clientes, t1.numero_documento, t3.numero) LIKE ? ";
     }
 
-    if ($garante == 0) {
-        $where .= "and t1.limite_credito IS NOT NULL";
-    } else if ($garante == 1) {
-        $inner = "INNER JOIN clientes_garantes t4 on t4.id_garante=t1.id_cliente";
+    if ($garante === '0') {
+        $where .= "and t1.limite_credito IS NOT NULL ";
+    } else if ($garante === '1') {
+        // Solo personas que figuran como garantes de algún cliente (sin repetirlas)
+        $where .= "and EXISTS (SELECT 1 FROM clientes_garantes t4 WHERE t4.id_garante = t1.id_cliente) ";
     }
 
     $con = new DB();

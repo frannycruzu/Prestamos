@@ -1,21 +1,19 @@
 <?php
-session_start();
-// Verificar si el usuario ha iniciado sesión
-if (!isset($_SESSION['user_login_status']) || $_SESSION['user_login_status'] != 1) {
-    header("Location: /sistema-prestamos/login.php");
-    exit;
-}
+require_once __DIR__ . '/../config/auth.php';
+requerirSesionPagina();
 $ventana = "Nuevo Registro";
 
 $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+if ($id_cliente > 0) {
+    $ventana = "Editar Expediente";
+}
+$tituloPagina = ($id_cliente > 0 ? 'Editar Expediente' : 'Registrar Cliente/Garante') . " | CrediGest";
 ?>
 
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
-
-    <title><?= $id_cliente > 0 ? 'Editar Expediente' : 'Registrar Cliente/Garante' ?> | CrediGest</title>
 
     <!--- ARCHIVOS CSS Y JS COMUNES A TODAS LAS PÁGINAS -->
     <?php
@@ -33,27 +31,27 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
         <div class="flex-grow-1 d-flex flex-column overflow-hidden" style="min-width: 0;">
 
             <!-- Barra Superior (Navbar) -->
-            <header class="navbar navbar-light bg-white border-bottom px-4 py-2 shadow-sm flex-shrink-0">
+            <header class="navbar navbar-light bg-white border-bottom px-3 px-md-4 py-2 shadow-sm flex-shrink-0">
 
-                <div class="d-flex align-items-center">
-                    <button class="btn btn-outline-secondary btn-sm me-3" id="btnToggleSidebar">
+                <div class="d-flex align-items-center" style="min-width: 0;">
+                    <button type="button" class="btn btn-outline-secondary btn-sm me-3" id="btnToggleSidebar" aria-label="Mostrar u ocultar menú">
                         <i class="fas fa-bars"></i>
                     </button>
                     <h5 class="mb-0 fw-semibold text-secondary" id="tituloModuloActual"><?php echo $ventana; ?></h5>
                 </div>
-                <div class="text-muted small">
+                <div class="text-muted small d-none d-md-block text-nowrap">
                     <i class="far fa-calendar-alt me-1"></i> <span id="fechaActual"></span>
                 </div>
             </header>
 
 
             <!-- CONTENIDO PRINCIPAL -->
-            <main class="flex-grow-1 p-3 overflow-y-auto" style="height: 100vh; overflow-y: auto;">
+            <main class="p-3 p-md-4 flex-grow-1 overflow-y-auto" id="contenedorVistas">
                 <div class="contenedor">
                     <div class="container-fluid">
 
                         <!-- ENCABEZADO SUPERIOR -->
-                        <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 encabezado-pagina">
                             <div>
                                 <h4 class="mb-0 fw-bold text-dark">
                                     <i class="fa-solid fa-address-card text-primary me-2"></i>
@@ -77,7 +75,7 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                         <!-- Selector de Rol: Cliente Oficial vs Solo Garante -->
                                         <div class="col-lg-5">
                                             <label class="form-label small fw-bold text-muted d-block mb-1">Tipo de Perfil *</label>
-                                            <div class="btn-group w-100" role="group">
+                                            <div class="btn-group btn-group-wrap w-100" role="group">
                                                 <input type="radio" class="btn-check" name="tipo_perfil" id="perfilCliente" value="cliente" checked>
                                                 <label class="btn btn-outline-primary btn-sm fw-semibold" for="perfilCliente">
                                                     <i class="fa-solid fa-user-check me-1"></i> Cliente Oficial (Con Crédito)
@@ -91,7 +89,7 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                         </div>
 
                                         <!-- Límite de Crédito (Tabla clientes.limite_credito) -->
-                                        <div class="col-md-4 col-lg-3" id="contenedorLimiteCredito">
+                                        <div class="col-sm-6 col-md-4 col-lg-3" id="contenedorLimiteCredito">
                                             <label for="limite_credito" class="form-label small fw-bold text-muted mb-1">Límite de Crédito (RD$) *</label>
                                             <div class="input-group input-group-sm">
                                                 <span class="input-group-text bg-success text-white fw-bold">RD$</span>
@@ -101,7 +99,7 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                         </div>
 
                                         <!-- Estado (Tabla clientes.estado) -->
-                                        <div class="col-md-4 col-lg-2">
+                                        <div class="col-sm-6 col-md-4 col-lg-2">
                                             <label for="estado" class="form-label small fw-bold text-muted mb-1">Estado</label>
                                             <select class="form-select form-select-sm" id="estado" name="estado">
                                                 <option value="1" selected>Activo</option>
@@ -110,7 +108,7 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                         </div>
 
                                         <!-- Botón Guardar Global -->
-                                        <div class="col-md-4 col-lg-2 text-end mt-auto">
+                                        <div class="col-12 col-md-4 col-lg-2 text-end mt-auto">
                                             <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold py-2">
                                                 <i class="fa-solid fa-floppy-disk me-1"></i> Guardar Expediente
                                             </button>
@@ -158,35 +156,35 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                         <!-- PESTAÑA 1: DATOS PERSONALES (Tabla: clientes) -->
                                         <div class="tab-pane fade show active" id="tab-personales" role="tabpanel">
                                             <div class="row g-3">
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="tipos_documentos_id" class="form-label small fw-semibold">Tipo Documento *</label>
                                                     <select class="form-select" id="tipos_documentos_id" name="tipos_documentos_id" required>
 
                                                     </select>
                                                 </div>
 
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="numero_documento" class="form-label small fw-semibold">Número Documento *</label>
                                                     <input type="text" inputmode="text" pattern="[a-zA-Z0-9]{1,13}" maxlength="13" class="form-control documento" id="numero_documento" name="numero_documento" placeholder="000-0000000-0" required>
                                                     <div class="form-text small" id="msgDocumento"></div>
                                                 </div>
 
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="nombres_cliente" class="form-label small fw-semibold">Nombres *</label>
                                                     <input type="text" maxlength="40" class="form-control solo-letras" id="nombres_cliente" name="nombres_cliente" required>
                                                 </div>
 
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="apellidos_clientes" class="form-label small fw-semibold">Apellidos *</label>
                                                     <input type="text" maxlength="40" class="form-control solo-letras" id="apellidos_clientes" name="apellidos_clientes" required>
                                                 </div>
 
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="fecha_nacimiento" class="form-label small fw-semibold">Fecha Nacimiento *</label>
                                                     <input type="date" class="form-control" id="fecha_nacimiento" name="fecha_nacimiento" required>
                                                 </div>
 
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="estado_civil" class="form-label small fw-semibold">Estado Civil *</label>
                                                     <select class="form-select" id="estado_civil" name="estado_civil" required>
                                                         <option value="">Seleccione...</option>
@@ -198,14 +196,14 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                                     </select>
                                                 </div>
 
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="nacionalidades_id" class="form-label small fw-semibold">Nacionalidad *</label>
                                                     <select class="form-select" id="nacionalidades_id" name="nacionalidades_id" required>
 
                                                     </select>
                                                 </div>
 
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label for="correo" class="form-label small fw-semibold">Correo Electrónico <span class="req-cliente">*</span></label>
                                                     <input type="email" maxlength="60" class="form-control" id="correo" name="correo" placeholder="correo@ejemplo.com">
                                                 </div>
@@ -225,7 +223,7 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                         <!-- PESTAÑA 2: TELÉFONOS (Tabla: clientes_telefonos) -->
                                         <div class="tab-pane fade" id="tab-telefonos" role="tabpanel">
                                             <div class="row g-2 align-items-end bg-light p-3 rounded border mb-3">
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label class="form-label small fw-semibold">Tipo de Teléfono</label>
                                                     <select class="form-select form-select-sm" id="tmp_tipo_telefono">
                                                         <option value="Celular">Celular</option>
@@ -233,17 +231,17 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                                         <option value="Trabajo">Trabajo</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-sm-6 col-md-4">
                                                     <label class="form-label small fw-semibold">Número</label>
                                                     <input type="text" inputmode="numeric" pattern="[0-9-]*" maxlength="20" class="form-control form-control-sm telefono" id="tmp_numero_telefono" placeholder="809-000-0000">
                                                 </div>
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <div class="form-check mb-1">
                                                         <input class="form-check-input" type="checkbox" id="tmp_principal_telefono" checked>
                                                         <label class="form-check-label small fw-semibold" for="tmp_principal_telefono">Marcar como Principal</label>
                                                     </div>
                                                 </div>
-                                                <div class="col-md-2">
+                                                <div class="col-sm-6 col-md-2">
                                                     <button type="button" class="btn btn-primary btn-sm w-100" id="btnAgregarTelefono">
                                                         <i class="fa-solid fa-plus me-1"></i> Agregar
                                                     </button>
@@ -272,23 +270,23 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                                 <i class="fa-solid fa-circle-info me-1"></i> Los datos laborales son obligatorios para registrar un garante.
                                             </div>
                                             <div class="row g-3">
-                                                <div class="col-md-4">
+                                                <div class="col-sm-6 col-md-4">
                                                     <label for="empresa" class="form-label small fw-semibold">Empresa / Lugar de Trabajo *</label>
                                                     <input type="text" maxlength="40" class="form-control" id="empresa" name="empresa">
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-sm-6 col-md-4">
                                                     <label for="cargo" class="form-label small fw-semibold">Cargo / Puesto *</label>
                                                     <input type="text" maxlength="30" class="form-control" id="cargo" name="cargo">
                                                 </div>
-                                                <div class="col-md-2">
+                                                <div class="col-sm-6 col-md-2">
                                                     <label for="tiempo_laborando" class="form-label small fw-semibold">Año Ingreso *</label>
                                                     <input type="number" inputmode="numeric" min="1960" max="<?= date('Y') ?>" class="form-control solo-numeros" id="tiempo_laborando" name="tiempo_laborando" placeholder="<?= date('Y') ?>">
                                                 </div>
-                                                <div class="col-md-2">
+                                                <div class="col-sm-6 col-md-2">
                                                     <label for="sueldo" class="form-label small fw-semibold">Sueldo Mensual (RD$) *</label>
                                                     <input type="text" inputmode="numeric" pattern="[0-9,]*" maxlength="19" class="form-control" id="sueldo" name="sueldo">
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-sm-6 col-md-4">
                                                     <label for="telefono_empresa" class="form-label small fw-semibold">Teléfono Empresa *</label>
                                                     <input type="text" inputmode="numeric" pattern="[0-9-]*" maxlength="20" class="form-control telefono" id="telefono_empresa" name="telefono_empresa" placeholder="809-000-0000">
                                                 </div>
@@ -304,11 +302,11 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                             <!-- Bloque A: Familiares (clientes_familiares) -->
                                             <h6 class="fw-bold text-primary mb-2"><i class="fa-solid fa-people-roof me-1"></i> Familiares Cercanos / Contacto</h6>
                                             <div class="row g-2 align-items-end bg-light p-3 rounded border mb-2">
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label class="form-label small fw-semibold">Nombre Completo</label>
                                                     <input type="text" maxlength="40" class="form-control form-control-sm solo-letras" id="tmp_fam_nombre">
                                                 </div>
-                                                <div class="col-md-2">
+                                                <div class="col-sm-6 col-md-2">
                                                     <label class="form-label small fw-semibold">Parentesco</label>
                                                     <select class="form-select form-select-sm" id="tmp_fam_parentesco">
                                                         <option value="">Seleccione...</option>
@@ -327,15 +325,15 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                                         <option value="Otro">Otro</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-2">
+                                                <div class="col-sm-6 col-md-2">
                                                     <label class="form-label small fw-semibold">Teléfono</label>
                                                     <input type="text" inputmode="numeric" pattern="[0-9-]*" maxlength="20" class="form-control form-control-sm telefono" id="tmp_fam_telefono">
                                                 </div>
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <label class="form-label small fw-semibold">Dirección</label>
                                                     <input type="text" class="form-control form-control-sm" id="tmp_fam_direccion">
                                                 </div>
-                                                <div class="col-md-2">
+                                                <div class="col-sm-6 col-md-2">
                                                     <div class="form-check mb-1">
                                                         <input class="form-check-input" type="checkbox" id="tmp_fam_cercano" checked>
                                                         <label class="form-check-label small" for="tmp_fam_cercano">Familiar cercano</label>
@@ -368,11 +366,11 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
                                                     <label class="form-label small fw-semibold">Nombre de Referencia</label>
                                                     <input type="text" maxlength="60" class="form-control form-control-sm solo-letras" id="tmp_ref_nombre">
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-sm-6 col-md-4">
                                                     <label class="form-label small fw-semibold">Teléfono</label>
                                                     <input type="text" inputmode="numeric" pattern="[0-9-]*" maxlength="20" class="form-control form-control-sm telefono" id="tmp_ref_telefono">
                                                 </div>
-                                                <div class="col-md-3">
+                                                <div class="col-sm-6 col-md-3">
                                                     <button type="button" class="btn btn-primary btn-sm w-100" id="btnAgregarReferencia">
                                                         <i class="fa-solid fa-plus me-1"></i> Agregar Referencia
                                                     </button>
@@ -394,12 +392,12 @@ $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
                                         <!-- PESTAÑA 5: GARANTES ASOCIADOS (Tabla: clientes_garantes) -->
                                         <div class="tab-pane fade" id="tab-garantes" role="tabpanel">
-                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 encabezado-pagina">
                                                 <div>
                                                     <h6 class="fw-bold mb-0">Fiadores / Garantes Vinculados al Cliente</h6>
                                                     <small class="text-muted">Puede asociar uno o varios garantes registrados previamente o crear uno nuevo al instante.</small>
                                                 </div>
-                                                <div class="d-flex gap-2">
+                                                <div class="d-flex gap-2 acciones-encabezado">
                                                     <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalBuscarGarante">
                                                         <i class="fa-solid fa-magnifying-glass me-1"></i> Buscar Garante Existente
                                                     </button>

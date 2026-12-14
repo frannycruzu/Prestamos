@@ -1,6 +1,6 @@
     <!-- MODAL 2: REGISTRO DE GARANTE UNIFICADO (Mismos campos que el expediente de garante) -->
     <div class="modal fade" id="modalNuevoGaranteRapido" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
             <div class="modal-content">
                 <div class="modal-header bg-primary text-white py-2">
                     <h6 class="modal-title fw-bold">
@@ -29,18 +29,18 @@
                             <!-- BLOQUE 1: DATOS PERSONALES + TELÉFONO PRINCIPAL -->
                             <div class="tab-pane fade show active" id="m-tab-personales" role="tabpanel">
                                 <div class="row g-2">
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_tipos_documentos_id" class="form-label small fw-semibold">Tipo Documento *</label>
                                         <select class="form-select form-select-sm" id="modal_garante_tipos_documentos_id" required>
                                         </select>
                                     </div>
 
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_numero_documento" class="form-label small fw-semibold">Número Documento *</label>
                                         <input type="text" inputmode="text" pattern="[a-zA-Z0-9]{1,13}" maxlength="13" class="form-control form-control-sm documento" id="modal_garante_numero_documento" placeholder="000-0000000-0" required>
                                     </div>
 
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_telefono" class="form-label small fw-semibold">Teléfono Principal *</label>
                                         <div class="input-group input-group-sm">
                                             <select class="form-select" id="modal_garante_tipo_telefono" style="max-width: 105px;">
@@ -62,12 +62,12 @@
                                         <input type="text" maxlength="40" class="form-control form-control-sm solo-letras" id="modal_garante_apellidos_clientes" required>
                                     </div>
 
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_fecha_nacimiento" class="form-label small fw-semibold">Fecha Nacimiento *</label>
                                         <input type="date" class="form-control form-control-sm" id="modal_garante_fecha_nacimiento" required>
                                     </div>
 
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_estado_civil" class="form-label small fw-semibold">Estado Civil *</label>
                                         <select class="form-select form-select-sm" id="modal_garante_estado_civil" required>
                                             <option value="">Seleccione...</option>
@@ -79,7 +79,7 @@
                                         </select>
                                     </div>
 
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_nacionalidades_id" class="form-label small fw-semibold">Nacionalidad *</label>
                                         <select class="form-select form-select-sm" id="modal_garante_nacionalidades_id" required>
 
@@ -115,15 +115,15 @@
                                         <label for="modal_garante_cargo" class="form-label small fw-semibold">Cargo / Puesto *</label>
                                         <input type="text" maxlength="30" class="form-control form-control-sm" id="modal_garante_cargo" required>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_tiempo_laborando" class="form-label small fw-semibold">Año Ingreso *</label>
                                         <input type="number" inputmode="numeric" min="1960" max="<?= date('Y') ?>" class="form-control form-control-sm solo-numeros" id="modal_garante_tiempo_laborando" placeholder="<?= date('Y') ?>" required>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_sueldo" class="form-label small fw-semibold">Sueldo Mensual (RD$) *</label>
                                         <input type="number" inputmode="numeric" min="0" step="1" class="form-control form-control-sm solo-numeros" id="modal_garante_sueldo" required>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-sm-6 col-md-4">
                                         <label for="modal_garante_telefono_empresa" class="form-label small fw-semibold">Teléfono Empresa *</label>
                                         <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="15" class="form-control form-control-sm solo-numeros telefono" id="modal_garante_telefono_empresa" placeholder="809-000-0000" required>
                                     </div>

@@ -1,9 +1,6 @@
 <?php
-session_start();
-if (!isset($_SESSION['user_login_status']) || $_SESSION['user_login_status'] != 1) {
-    header("Location: /sistema-prestamos/login.php");
-    exit;
-}
+require_once __DIR__ . '/../config/auth.php';
+requerirSesionPagina();
 
 require_once '../config/conexion.php';
 $con = new DB();
@@ -81,9 +78,10 @@ $autoPrint = isset($_GET['autoprint']) && $_GET['autoprint'] == '1';
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <title>Recibo #<?= htmlspecialchars($recibo['numero_recibo']) ?> | CrediGest</title>
- <?php include "../head.php" ?>
+    <?php
+    $tituloPagina = 'Recibo #' . $recibo['numero_recibo'] . ' | CrediGest';
+    include "../head.php";
+    ?>
     <style>
         body {
             background-color: #e9ecef;
@@ -119,6 +117,19 @@ $autoPrint = isset($_GET['autoprint']) && $_GET['autoprint'] == '1';
             margin: 8px 0;
             letter-spacing: 2px;
         }
+        /* En pantallas pequeñas la hoja A4 se adapta al ancho disponible */
+        @media screen and (max-width: 860px) {
+            .hoja-recibo {
+                <?= $esPOS ? "max-width: calc(100% - 20px);" : "width: auto; min-height: 0; margin: 10px; padding: 16px;" ?>
+            }
+            .hoja-recibo .table td,
+            .hoja-recibo .table th {
+                white-space: normal;
+            }
+            .barra-acciones {
+                padding: 8px 12px;
+            }
+        }
         @media print {
             body {
                 background: #fff !important;
@@ -144,7 +155,7 @@ $autoPrint = isset($_GET['autoprint']) && $_GET['autoprint'] == '1';
 
     <!-- BARRA DE HERRAMIENTAS (NO SE IMPRIME) -->
     <div class="barra-acciones no-print d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="fw-bold"><i class="fa-solid fa-receipt text-info me-1"></i> Recibo #<?= htmlspecialchars($recibo['numero_recibo']) ?></span>
             <div class="btn-group btn-group-sm ms-2">
                 <a href="?id=<?= $id_recibo ?>&formato=POS80" class="btn <?= $esPOS ? 'btn-info fw-bold' : 'btn-outline-light' ?>">
@@ -156,7 +167,7 @@ $autoPrint = isset($_GET['autoprint']) && $_GET['autoprint'] == '1';
             </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" class="btn btn-success btn-sm fw-bold" onclick="window.print()">
                 <i class="fa-solid fa-print me-1"></i> Imprimir
             </button>
@@ -375,8 +386,8 @@ $autoPrint = isset($_GET['autoprint']) && $_GET['autoprint'] == '1';
 
     </div>
 
-    <script src="../assets/js/jquery.min.js"></script>
-    <script src="../assets/js/sweetalert2.all.min.js"></script>
+    <script src="../src/js/jquery-4.1.0.js"></script>
+    <script src="../src/js/sweetalert2.all.min.js"></script>
     <script>
         <?php if ($autoPrint): ?>
         window.addEventListener('load', function () {

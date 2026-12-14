@@ -7,7 +7,7 @@ $(document).ready(function () {
   getTipoPrestamo().done(function (resultado) {
     let opciones = '<option value="" selected disabled>Seleccione...</option>';
     resultado.data.forEach(function (item) {
-      opciones += `<option value="${item.id_tipos_prestamos}" data-dias="${item.dias}">${item.nombre_tipo}</option>`;
+      opciones += `<option value="${escaparHtml(item.id_tipos_prestamos)}" data-dias="${escaparHtml(item.dias)}">${escaparHtml(item.nombre_tipo)}</option>`;
     });
     $("#tipos_prestamos_id").html(opciones);
   });
@@ -16,7 +16,7 @@ $(document).ready(function () {
   getTipoAmortizacion().done(function (resultado) {
     let opciones = '<option value="" selected disabled>Seleccione...</option>';
     resultado.data.forEach(function (item) {
-      opciones += `<option value="${item.id_tipo_amortizacion}">${item.nombre_amortizacion}</option>`;
+      opciones += `<option value="${escaparHtml(item.id_tipo_amortizacion)}">${escaparHtml(item.nombre_amortizacion)}</option>`;
     });
     $("#tipos_amortizacion_id").html(opciones);
   });
@@ -25,7 +25,7 @@ $(document).ready(function () {
   getTipoCuota().done(function (resultado) {
     let opciones = '<option value="" selected disabled>Seleccione...</option>';
     resultado.data.forEach(function (item) {
-      opciones += `<option value="${item.id_tipo_cuota}" data-dias="${item.dias}">${item.descripcion}</option>`;
+      opciones += `<option value="${escaparHtml(item.id_tipo_cuota)}" data-dias="${escaparHtml(item.dias)}">${escaparHtml(item.descripcion)}</option>`;
     });
     $("#tipos_cuotas_id").html(opciones);
   });
@@ -60,13 +60,15 @@ if ($("#tablaSeleccionClientes").length) {
         {
           data: "numero_documento",
           className: "documento",
+          render: $.fn.dataTable.render.text(),
         },
         {
           data: "nombres_cliente",
           className: "nombre",
+          render: $.fn.dataTable.render.text(),
         },
-        { data: "apellidos_clientes", className: "apellido" },
-        { data: "numero", className: "telefono" },
+        { data: "apellidos_clientes", className: "apellido", render: $.fn.dataTable.render.text() },
+        { data: "numero", className: "telefono", render: $.fn.dataTable.render.text() },
         {
           data: "limite_credito",
           className: "limite-credito",
@@ -91,16 +93,23 @@ if ($("#tablaSeleccionClientes").length) {
   getCliente();
 }
 
+// Si el texto parece una cédula (solo dígitos y guiones) se buscan solo los dígitos,
+// porque el documento se guarda sin guiones.
+function textoBusquedaCliente(texto) {
+  const t = String(texto || "").trim();
+  return /^[\d-\s]+$/.test(t) ? t.replace(/\D/g, "") : t;
+}
+
 $("#filtroClienteModal").on("input", function () {
-  tablaClienteSelect.search(this.value).draw();
+  tablaClienteSelect.search(textoBusquedaCliente(this.value)).draw();
 });
 
 $("#tablaSeleccionClientes tbody").on("dblclick", "tr", function () {
   // Detecta doble clic en una fila de la tabla de selección de clientes
   var data = tablaClienteSelect.row(this).data();
+  if (!data) return;
   clienteSeleccionado = data;
-  console.log("Cliente seleccionado:", clienteSeleccionado);
-  $("#modalBuscarCliente").modal("hide");
+  bootstrap.Modal.getOrCreateInstance("#modalBuscarCliente").hide();
   setIformacionCliente();
 });
 
@@ -111,10 +120,10 @@ $("#txtBuscarCliente").on("keydown", function (event) {
 
     $("#filtroClienteModal").val($(this).val()); // Copia el valor del campo de búsqueda al filtro del modal
 
-    tablaClienteSelect.search($(this).val()).draw(); // Filtra la tabla de clientes según el valor ingresado
+    tablaClienteSelect.search(textoBusquedaCliente($(this).val())).draw(); // Filtra la tabla de clientes según el valor ingresado
     let filas = tablaClienteSelect.rows({ search: "applied" }).count();
     if (filas != 1) {
-      $("#modalBuscarCliente").modal("show");
+      bootstrap.Modal.getOrCreateInstance("#modalBuscarCliente").show();
     } else {
       clienteSeleccionado = tablaClienteSelect
         .rows({ search: "applied" })
@@ -171,7 +180,7 @@ function generarProyeccion() {
     return;
   }
   // Verificar si el monto solicitado excede el límite de crédito disponible del cliente
-  if (clienteSeleccionado.limite_disponible < parseFloat($("#monto").val())) {
+  if (parseFloat(clienteSeleccionado.limite_disponible) < parseFloat($("#monto").val())) {
     Swal.fire(
       "Límite de crédito excedido",
       "El monto solicitado excede el límite de crédito disponible del cliente.",
@@ -203,22 +212,27 @@ function generarProyeccion() {
   const fechaPrimerPagoStr = $("#fecha_primer_pago").val();
 
   // Validación de campos esenciales
-  if (monto <= 0 || plazos <= 0 || !fechaPrimerPagoStr) {
+  if (monto <= 0 || plazos <= 0 || !fechaPrimerPagoStr || !(diasFrecuencia > 0)) {
     Swal.fire(
       "Datos incompletos",
-      "Verifique el monto, los plazos y la fecha del primer pago.",
+      "Verifique el monto, los plazos, la frecuencia y la fecha del primer pago.",
       "warning",
     );
+    limpiarPrestamo();
     return;
   }
 
-  // Cálculo de desembolso neto
-  const desembolsoNeto = gastoFinanciado ? monto : monto - gastoCierre;
-  const gastoPorCuota = gastoFinanciado ? gastoCierre / plazos : 0;
+  // Trabajamos en centavos para que la suma de las cuotas cuadre exacto con el monto
+  const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-  let saldoCapital = monto;
+  // Cálculo de desembolso neto
+  const desembolsoNeto = gastoFinanciado ? monto : r2(monto - gastoCierre);
+  const gastoBase = gastoFinanciado ? r2(gastoCierre / plazos) : 0;
+
+  let saldoCapital = r2(monto);
   let totalInteres = 0;
   let totalPagar = 0;
+  let gastoAcumulado = 0;
   cuotasGeneradas = [];
 
   // Cuota fija francesa si aplica
@@ -230,59 +244,77 @@ function generarProyeccion() {
         : monto / plazos;
   }
 
-  let fechaActual = new Date(fechaPrimerPagoStr + "T00:00:00");
+  const fechaBase = fechaLocal(fechaPrimerPagoStr);
+  let fechaAnterior = null;
   let htmlRows = "";
 
   for (let i = 1; i <= plazos; i++) {
-    // Avanzar fecha a partir de la cuota 2 y saltar fines de semana si no están marcados
-    if (i > 1) {
-      if (diasFrecuencia === 30) {
-        fechaActual.setMonth(fechaActual.getMonth() + 1);
-      } else {
-        fechaActual.setDate(fechaActual.getDate() + diasFrecuencia);
+    // Cada fecha se calcula desde la del primer pago para que no se "corra"
+    // al saltar fines de semana o al pasar por meses de 28/30 días.
+    let fechaCuota;
+    if (diasFrecuencia === 30) {
+      const diaDeseado = fechaBase.getDate();
+      fechaCuota = new Date(fechaBase.getFullYear(), fechaBase.getMonth() + (i - 1), 1);
+      const ultimoDia = new Date(fechaCuota.getFullYear(), fechaCuota.getMonth() + 1, 0).getDate();
+      fechaCuota.setDate(Math.min(diaDeseado, ultimoDia));
+    } else {
+      fechaCuota = new Date(fechaBase.getFullYear(), fechaBase.getMonth(), fechaBase.getDate() + (i - 1) * diasFrecuencia);
+    }
+    // Saltar sábados/domingos si no se cobran
+    while (
+      (!incSabado && fechaCuota.getDay() === 6) ||
+      (!incDomingo && fechaCuota.getDay() === 0)
+    ) {
+      fechaCuota.setDate(fechaCuota.getDate() + 1);
+    }
+    // Nunca dos cuotas el mismo día (puede pasar con frecuencia diaria y fines de semana)
+    while (fechaAnterior && fechaCuota <= fechaAnterior) {
+      fechaCuota.setDate(fechaCuota.getDate() + 1);
+      while (
+        (!incSabado && fechaCuota.getDay() === 6) ||
+        (!incDomingo && fechaCuota.getDay() === 0)
+      ) {
+        fechaCuota.setDate(fechaCuota.getDate() + 1);
       }
     }
-    while (
-      (!incSabado && fechaActual.getDay() === 6) ||
-      (!incDomingo && fechaActual.getDay() === 0)
-    ) {
-      fechaActual.setDate(fechaActual.getDate() + 1);
-    }
+    fechaAnterior = new Date(fechaCuota.getTime());
 
     let capitalCuota = 0;
     let interesCuota = 0;
 
     if (tipoAmort === 1) {
       // Cuota Fija (Francés)
-      interesCuota = saldoCapital * tasa;
-      capitalCuota = cuotaFrancesa - interesCuota;
+      interesCuota = r2(saldoCapital * tasa);
+      capitalCuota = r2(cuotaFrancesa - interesCuota);
     } else if (tipoAmort === 2) {
       // Capital Fijo (Alemán)
-      capitalCuota = monto / plazos;
-      interesCuota = saldoCapital * tasa;
+      capitalCuota = r2(monto / plazos);
+      interesCuota = r2(saldoCapital * tasa);
     } else {
       // Interés Simple
-      capitalCuota = monto / plazos;
-      interesCuota = monto * tasa;
+      capitalCuota = r2(monto / plazos);
+      interesCuota = r2(monto * tasa);
     }
 
-    // Ajuste de redondeo en la última cuota
-    if (i === plazos) {
+    // La última cuota toma el capital restante (ajuste de centavos)
+    if (i === plazos || capitalCuota > saldoCapital) {
       capitalCuota = saldoCapital;
     }
 
-    saldoCapital = Math.max(0, saldoCapital - capitalCuota);
-    const valorCuota =
-      capitalCuota + interesCuota + seguroCuota + gastoPorCuota;
-    const fechaISO = fechaActual.toISOString().split("T")[0];
-    const fechaFormateada = formatoFecha(fechaActual);
+    // El gasto de cierre financiado también se cuadra en la última cuota
+    const gastoPorCuota = i === plazos && gastoFinanciado ? r2(gastoCierre - gastoAcumulado) : gastoBase;
+    gastoAcumulado = r2(gastoAcumulado + gastoPorCuota);
 
-    totalInteres += interesCuota;
-    totalPagar += valorCuota;
+    saldoCapital = r2(Math.max(0, saldoCapital - capitalCuota));
+    const valorCuota = r2(capitalCuota + interesCuota + seguroCuota + gastoPorCuota);
+    const fechaTexto = fechaISO(fechaCuota);
+
+    totalInteres = r2(totalInteres + interesCuota);
+    totalPagar = r2(totalPagar + valorCuota);
 
     cuotasGeneradas.push({
       numero_cuota: i,
-      fecha_pago: fechaISO,
+      fecha_pago: fechaTexto,
       capital: capitalCuota.toFixed(2),
       interes: interesCuota.toFixed(2),
       seguro: seguroCuota.toFixed(2),
@@ -294,7 +326,7 @@ function generarProyeccion() {
     htmlRows += `
                 <tr>
                     <td class="text-center fw-bold">${i}</td>
-                    <td class="text-center">${fechaFormateada}</td>
+                    <td class="text-center">${formatoFecha(fechaCuota)}</td>
                     <td>${formatearMoneda(capitalCuota)}</td>
                     <td>${formatearMoneda(interesCuota)}</td>
                     <td>${formatearMoneda(seguroCuota)}</td>
@@ -367,11 +399,9 @@ $("#generarPrestamo").on("click", function (e) {
     cuotas: JSON.stringify(cuotasGeneradas),
   };
 
-  console.log("Payload a enviar:", payload);
-
   Swal.fire({
     title: "¿Confirmar apertura de préstamo?",
-    text: `Se desembolsarán RD$ ${formatearMoneda(payload.desembolso)} en ${cuotasGeneradas.length} cuotas.`,
+    text: `Se desembolsarán ${formatearMoneda(payload.desembolso)} y se generarán ${cuotasGeneradas.length} cuotas.`,
     icon: "question",
     showCancelButton: true,
     confirmButtonColor: "#198754",
@@ -388,8 +418,6 @@ $("#generarPrestamo").on("click", function (e) {
           $("#generarPrestamo").prop("disabled", true);
         },
         success: function (datos) {
-          console.log("Respuesta del servidor:", datos);
-
           if (datos.status == "ok") {
             Swal.fire({
               icon: "success",
@@ -404,7 +432,7 @@ $("#generarPrestamo").on("click", function (e) {
           }
         },
         error: function (xhr) {
-          console.error(xhr);
+          if (xhr.status === 401) return;
           Swal.fire(
             "Error de servidor",
             "Ocurrió un fallo inesperado al guardar el préstamo.",
@@ -436,7 +464,12 @@ function setIformacionCliente() {
   );
   $("#infoTel").text(clienteSeleccionado.numero);
   $("#infoActivos").text(clienteSeleccionado.prestamos_activos);
-  $("#infoLimite").text("RD$ " + clienteSeleccionado.limite_disponible);
+  $("#infoLimite").text(formatearMoneda(clienteSeleccionado.limite_disponible));
+
+  // Si ya había una tabla calculada para otro cliente, se descarta
+  if (cuotasGeneradas.length > 0) {
+    limpiarPrestamo();
+  }
 
   // $("#txtBuscarCliente").prop("disabled", true);
   // $(".btnBuscarCliente").prop("disabled", true);
@@ -493,7 +526,7 @@ function limpiarPrestamo() {
   $("#btnCalcularTabla").prop("disabled", false);
   $(".btnBuscarCliente").prop("disabled", false);
 
-  fila =
+  const fila =
     '<tr> <td colspan="8" class="text-center text-muted py-4"> Presione <strong>Calcular Tabla de Cuotas</strong> para visualizar el calendario. </td> </tr>';
   $("#tablaProyeccionCuotas tbody").html(fila);
   $("#resMonto").text("RD$ 0.00");
@@ -502,16 +535,19 @@ function limpiarPrestamo() {
   $("#resDesembolso").text("RD$ 0.00");
   $("#desembolso").val("0.00");
 
-  tablaClienteSelect.search($("#filtroClienteModal").val()).draw();
+  if (tablaClienteSelect) {
+    tablaClienteSelect.search(textoBusquedaCliente($("#filtroClienteModal").val())).draw();
+  }
+}
 
-  let fechaActual = new Date();
-
-  let fechaFormateada = fechaActual.toISOString().split("T")[0];
-  $("#fecha_apertura").val(fechaFormateada);
-
-  let fechaPrimerPago = new Date(fechaActual);
-  fechaPrimerPago.setMonth(fechaPrimerPago.getMonth() + 1);
-  $("#fecha_primer_pago").val(fechaPrimerPago.toISOString().split("T")[0]);
+// Restablece la fecha de apertura (hoy) y la del primer pago (en un mes), en hora local
+function restablecerFechas() {
+  const hoy = new Date();
+  $("#fecha_apertura").val(fechaISO(hoy));
+  const primerPago = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 1);
+  const ultimoDia = new Date(primerPago.getFullYear(), primerPago.getMonth() + 1, 0).getDate();
+  primerPago.setDate(Math.min(hoy.getDate(), ultimoDia));
+  $("#fecha_primer_pago").val(fechaISO(primerPago));
 }
 
 function limpiarFormulario() {
@@ -553,6 +589,7 @@ function limpiarFormulario() {
   $("#gasto_cierre").val("");
 
   limpiarPrestamo();
+  restablecerFechas();
 }
 
 function validarFormularioProyeccion() {
@@ -645,12 +682,12 @@ function validarFormularioProyeccion() {
     }
   }
 
-  // 6. Límite de crédito del cliente (si ya hay uno seleccionado)
-  const limiteCliente = parseFloat($("#infoLimite").text());
+  // 6. Límite de crédito disponible del cliente (si ya hay uno seleccionado)
+  const limiteCliente = clienteSeleccionado ? parseFloat(clienteSeleccionado.limite_disponible) : NaN;
   if (!isNaN(limiteCliente) && monto > limiteCliente) {
     marcarError(
       "#monto",
-      `El monto (RD$ ${formatearMoneda(monto)}) supera el límite de crédito del cliente (RD$ ${formatearMoneda(limiteCliente)}).`,
+      `El monto (${formatearMoneda(monto)}) supera el crédito disponible del cliente (${formatearMoneda(limiteCliente)}).`,
     );
   }
 
@@ -680,7 +717,7 @@ function getCliente() {
     url: "../ajax/Clientes.php",
     data: datos,
     success: function (datos) {
-      var result = JSON.parse(datos);
+      var result = typeof datos === "string" ? JSON.parse(datos) : datos;
 
       tablaClienteSelect.clear().draw();
 
