@@ -35,9 +35,9 @@ function getClientes() {
       //limpiar la tabla
       tablaCliente.clear().draw();
       //convertir la respusta del servidor de Json a tipo objeto
-      var result = JSON.parse(datos);
+      var result = typeof datos === "string" ? JSON.parse(datos) : datos;
 
-      console.log(result);
+
 
       if (result.data != null) {
         //llenera los datos de la tabla con la respuesta del servidor
@@ -197,7 +197,7 @@ function obtenerNacionalidades() {
     url: "../ajax/Nacionalidades.php",
     data: datos,
     success: function (datos) {
-      var result = JSON.parse(datos);
+      var result = typeof datos === "string" ? JSON.parse(datos) : datos;
       //recorre el objeto, donde i es el indice, d es el valor
       $.each(result.data, function (i, d) {
         //busca (.find) en el documento DOM (document) el elemneto de id #filtroNacionalidad y agrega las opciones (option)
@@ -302,7 +302,7 @@ $("#modalDetalleCliente").on("show.bs.modal", function (e) {
       const telefonos = respuesta.telefonos || [];
       const esCliente =
         cliente.limite_credito !== null && cliente.limite_credito !== "";
-      console.log(garantes);
+
       $("#det_nombre_titulo").text(
         [cliente.nombres_cliente, cliente.apellidos_clientes]
           .filter(Boolean)

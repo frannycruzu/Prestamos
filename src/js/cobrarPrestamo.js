@@ -9,7 +9,7 @@ $(document).ready(function () {
   getFormasPago().done(function (resultado) {
     let opciones = '<option value="" selected disabled>Seleccione...</option>';
     resultado.data.forEach(function (item) {
-      opciones += `<option value="${item.id_forma_pago}">${item.descripcion}</option>`;
+      opciones += `<option value="${escaparHtml(item.id_forma_pago)}">${escaparHtml(item.descripcion)}</option>`;
     });
     $("#formas_pago_id").html(opciones);
   });
@@ -67,7 +67,7 @@ $(document).ready(function () {
         },
       },
       { data: "numero_cuota", className: "text-center fw-bold" },
-      { data: "fecha_pago", render: (data) => formatoFecha(new Date(data)) },
+      { data: "fecha_pago", render: (data) => formatoFecha(data) },
       {
         data: null,
         className: "text-end",
@@ -166,9 +166,9 @@ $(document).ready(function () {
     },
     columns: [
       { data: "numero_recibo", className: "fw-bold", render: (d) => `#${d}` },
-      { data: "fecha", render: (d) => formatoFecha(new Date(d)) },
-      { data: "tipo_pago" },
-      { data: "forma_pago" },
+      { data: "fecha", render: (d) => formatoFecha(d) },
+      { data: "tipo_pago", render: $.fn.dataTable.render.text() },
+      { data: "forma_pago", render: $.fn.dataTable.render.text() },
       {
         data: "monto_recibo",
         className: "text-end fw-bold text-success",
@@ -179,7 +179,7 @@ $(document).ready(function () {
         className: "text-end",
         render: (d) => formatearMoneda(d),
       },
-      { data: "cajero" },
+      { data: "cajero", render: $.fn.dataTable.render.text() },
     ],
   });
 
@@ -211,11 +211,11 @@ $(document).ready(function () {
             res.data.forEach((p) => {
               html += `
                 <button type="button" class="list-group-item list-group-item-action py-2 small btn-elegir-prestamo" data-id="${p.id_prestamos}">
-                    <div class="d-flex justify-content-between">
-                        <strong>#${p.numero_prestamo} - ${p.cliente}</strong>
-                        <span class="text-danger fw-bold">${formatearMoneda(p.capital_pendiente)}</span>
+                    <div class="d-flex justify-content-between gap-2">
+                        <strong class="text-truncate">#${escaparHtml(p.numero_prestamo)} - ${escaparHtml(p.cliente)}</strong>
+                        <span class="text-danger fw-bold text-nowrap">${formatearMoneda(p.capital_pendiente)}</span>
                     </div>
-                    <small class="text-muted">Cédula: ${p.numero_documento}</small>
+                    <small class="text-muted">Cédula: ${escaparHtml(p.numero_documento)}</small>
                 </button>`;
             });
           }
@@ -224,6 +224,12 @@ $(document).ready(function () {
         "json",
       );
     }, 250);
+  });
+
+  $(document).on("click", function (e) {
+    if (!$(e.target).closest("#resultadosBusquedaRapida, #buscarPrestamoInput").length) {
+      $("#resultadosBusquedaRapida").hide();
+    }
   });
 
   $(document).on("click", ".btn-elegir-prestamo", function () {
@@ -243,20 +249,22 @@ $(document).ready(function () {
         order: [[0, "desc"]],
         autoWidth: false,
 
-        columnDefs: [
-          { width: "110px", targets: 0 },
-          { width: "270px", targets: 2 },
-          { width: "150px", targets: 3 },
-          { width: "120px", targets: 4 },
-        ],
+        language: {
+          emptyTable: "No hay préstamos activos.",
+          zeroRecords: "No se encontraron préstamos con ese criterio.",
+          info: "Mostrando _START_ a _END_ de _TOTAL_ préstamos",
+          infoEmpty: "Sin préstamos",
+          infoFiltered: "(filtrado de _MAX_)",
+          paginate: { previous: "Anterior", next: "Siguiente" },
+        },
         columns: [
           {
             data: "numero_prestamo",
             className: "text-end fw-semibold",
             render: (d) => `<span class="fw-bold">#${d}</span>`,
           },
-          { data: "numero_documento" },
-          { data: "cliente" },
+          { data: "numero_documento", render: $.fn.dataTable.render.text() },
+          { data: "cliente", render: $.fn.dataTable.render.text() },
           {
             data: "capital_pendiente",
             className: "text-end fw-semibold",
@@ -321,10 +329,16 @@ $(document).ready(function () {
         prestamoActual = res.prestamo;
         cuotasActuales = res.cuotas;
 
+        // prestamos.mora: 0 = sin mora, 1 = porcentual, 2 = monto fijo
+        const tipoMora = parseInt(prestamoActual.mora, 10);
+        const valorMora = parseFloat(prestamoActual.valor_mora) || 0;
+        const moraFija = tipoMora === 2 || (tipoMora !== 1 && valorMora > 10) || (tipoMora === 1 && valorMora > 100);
         const MoraText =
-          prestamoActual.valor_mora > 10
-            ? "RD$ " + prestamoActual.valor_mora
-            : prestamoActual.valor_mora + "%";
+          valorMora <= 0 || tipoMora === 0
+            ? "Sin mora"
+            : moraFija
+              ? formatearMoneda(valorMora)
+              : valorMora + "%";
 
         $("#cobro_prestamos_id").val(prestamoActual.id_prestamos);
         $("#info_numero_prestamo").text(prestamoActual.numero_prestamo);
@@ -368,7 +382,6 @@ $(document).ready(function () {
     const tipoPagoId = $('input[name="tipos_pagos_id"]:checked').val();
 
     if (tipoPagoId === "1") {
-      $("#checkTodasCuotas-cuota").prop("checked", false);
       $(".check-cuota, #checkTodasCuotas").prop("disabled", false);
 
       let sumSeg = 0,
@@ -396,11 +409,10 @@ $(document).ready(function () {
         "Si el monto es menor a la cuota, quedará en estado Parcial.",
       );
     } else if (tipoPagoId === "3") {
-      $("#checkTodasCuotas-cuota").prop("checked", false);
+      $(".check-cuota, #checkTodasCuotas").prop("disabled", true);
       let totalMora = 0;
       $(".check-cuota").each(function () {
         totalMora += parseFloat($(this).data("mora") || 0);
-        console.log("mora " + totalMora);
       });
       $("#desglose_seguro").text(formatearMoneda(0));
       $("#desglose_gasto_cierre").text(formatearMoneda(0));
@@ -509,7 +521,6 @@ $(document).ready(function () {
         const vMor = parseFloat($(this).data("mora") || 0);
         sumValidadMor += vMor;
       });
-      console.log("1", sumValidadMor);
 
       if (sumValidadMor < remanente) {
         showMessage(
@@ -518,17 +529,16 @@ $(document).ready(function () {
           "warning",
         );
         $("#desglose_mora").text(formatearMoneda(sumValidadMor));
-        $("#monto_recibo").val(sumValidadMor);
-        console.log("2", sumValidadMor);
+        $("#monto_recibo").val(sumValidadMor.toFixed(2));
       } else {
         $("#desglose_mora").text(formatearMoneda(remanente));
       }
       //   sumar las moras de los input para hacer la validacion
     } else if (tipoPagoId === "2") {
-      if (prestamoActual.capital_pendiente < remanente) {
+      if (parseFloat(prestamoActual.capital_pendiente) < remanente) {
         showMessage(
           "Monto Elevado",
-          `El monto excede la deuda total del préstamo en: ${formatearMoneda(remanente - prestamoActual.capital_pendiente)}`,
+          `El monto excede el capital pendiente del préstamo en: ${formatearMoneda(remanente - parseFloat(prestamoActual.capital_pendiente))}`,
           "warning",
         );
         $("#desglose_capital").text(
@@ -569,8 +579,11 @@ $(document).ready(function () {
   // 6. Enviar cobro al servidor
   $("#formProcesarCobro").on("submit", function (e) {
     e.preventDefault();
+    const $btn = $("#btnGuardarRecibo");
+    if ($btn.prop("disabled")) return; // evita recibos duplicados por doble clic
     const payload = $(this).serialize() + "&procesarCobro=1";
     const formaPago = $("#formas_pago_id").val();
+    const monto = parseFloat($("#monto_recibo").val());
     if (!formaPago) {
       Swal.fire(
         "Campo requerido",
@@ -580,6 +593,12 @@ $(document).ready(function () {
       $("#formas_pago_id").focus();
       return;
     }
+    if (!(monto > 0)) {
+      Swal.fire("Monto requerido", "Indique un monto recibido mayor a cero.", "warning");
+      $("#monto_recibo").focus();
+      return;
+    }
+    $btn.prop("disabled", true);
     $.post(
       "../ajax/Recibos.php",
       payload,
@@ -624,8 +643,17 @@ $(document).ready(function () {
         }
       },
       "json",
-    ).fail(function (xhr) {
-      Swal.fire("Error del Servidor", xhr.responseText, "error");
-    });
+    )
+      .fail(function (xhr) {
+        if (xhr.status === 401) return;
+        Swal.fire(
+          "Error del Servidor",
+          "No se pudo procesar el cobro. Verifique la conexión e intente nuevamente.",
+          "error",
+        );
+      })
+      .always(function () {
+        $btn.prop("disabled", !prestamoActual);
+      });
   });
 });

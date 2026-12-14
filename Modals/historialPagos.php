@@ -1,6 +1,6 @@
     <!-- MODAL 2: HISTORIAL DE PAGOS DEL PRÉSTAMO SELECCIONADO -->
     <div class="modal fade" id="modalHistorialPagos" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
             <div class="modal-content">
                 <div class="modal-header bg-info text-dark py-2">
                     <h6 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Historial de Recibos del Préstamo</h6>

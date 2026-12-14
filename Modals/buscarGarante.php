@@ -1,6 +1,6 @@
     <!-- MODAL 1: BUSCAR GARANTE EXISTENTE (Reutiliza la tabla clientes) -->
     <div class="modal fade" id="modalBuscarGarante" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
             <div class="modal-content">
                 <div class="modal-header bg-dark text-white py-2">
                     <h6 class="modal-title"><i class="fa-solid fa-user-shield me-2"></i>Seleccionar Garante Existente</h6>

@@ -27,7 +27,8 @@ $login = new Login();
 if ($login->isUserLoggedIn() == true) {
     // the user is logged in. you can do whatever you want here.
     // for demonstration purposes, we simply show the "you are logged in" view.
-    header("location: index.php");
+    header("Location: index.php");
+    exit;
 } else {
     // the user is not logged in. you can do whatever you want here.
     // for demonstration purposes, we simply show the "you are not logged in" view.
@@ -37,26 +38,25 @@ if ($login->isUserLoggedIn() == true) {
 
 
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang="es">
 
     <head>
         <meta charset="UTF-8">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
+        <title>Iniciar sesión | CrediGest</title>
 
         <link rel="stylesheet" href="src/css/bootstrap.min.css">
 
-        <link rel="stylesheet" href="src/css/datatables.min.css">
-
         <link rel="stylesheet" href="src/css/all.min.css">
-
-        <link rel="stylesheet" href="src/css/navbar.css">
 
         <style>
             body {
                 background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
                 min-height: 100vh;
+                min-height: 100dvh;
+                margin: 0;
+                padding: 1.5rem 0;
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -64,8 +64,8 @@ if ($login->isUserLoggedIn() == true) {
             }
 
             .login-card {
-                /* width: 100%; */
-                width: 410px;
+                width: 100%;
+                max-width: 410px;
                 border: none;
                 border-radius: 1rem;
                 box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35);
@@ -118,18 +118,33 @@ if ($login->isUserLoggedIn() == true) {
             }
 
             .alerta {
-                margin-top: 2rem;
+                margin-top: 1.25rem;
                 max-width: 410px;
                 text-align: center;
+            }
 
+            .login-contenedor {
+                width: 100%;
+                max-width: 410px;
+                margin: 0 auto;
+            }
+
+            @media (max-width: 400px) {
+                .login-header {
+                    padding: 1.5rem 1rem 1.25rem;
+                }
+
+                .login-card .card-body {
+                    padding: 1.25rem !important;
+                }
             }
         </style>
     </head>
 
     <body>
-        <main class="px-3 d-felex justify-content-center">
+        <main class="px-3 w-100">
 
-            <div>
+            <div class="login-contenedor">
 
                 <div class="card login-card">
 
@@ -144,7 +159,7 @@ if ($login->isUserLoggedIn() == true) {
 
                     <!-- Cuerpo del formulario -->
                     <div class="card-body p-4">
-                        <form action="" method="POST" autocomplete="off">
+                        <form action="" method="POST">
 
                             <!-- Campo Usuario o Correo -->
                             <div class="mb-3">
@@ -160,6 +175,9 @@ if ($login->isUserLoggedIn() == true) {
                                         id="user_name"
                                         name="user_name"
                                         placeholder="Ej. admin o usuario@correo.com"
+                                        value="<?= htmlspecialchars($_POST['user_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                        autocomplete="username"
+                                        autocapitalize="none"
                                         required
                                         autofocus>
                                 </div>
@@ -179,6 +197,7 @@ if ($login->isUserLoggedIn() == true) {
                                         id="user_password"
                                         name="user_password"
                                         placeholder="••••••••"
+                                        autocomplete="current-password"
                                         required>
                                 </div>
                             </div>
@@ -186,7 +205,7 @@ if ($login->isUserLoggedIn() == true) {
                             <!-- Botón Submit (name="login" coincide con tu clase Login) -->
                             <div class="d-grid">
                                 <button type="submit" name="login" class="btn btn-primary btn-login">
-                                    <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
+                                    <i class="fas fa-right-to-bracket me-1"></i> Iniciar Sesión
                                 </button>
                             </div>
 
@@ -212,7 +231,7 @@ if ($login->isUserLoggedIn() == true) {
 
                                 <?php
                                 foreach ($login->errors as $error) {
-                                    echo $error;
+                                    echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8');
                                 }
                                 ?>
                             </div>
@@ -224,7 +243,7 @@ if ($login->isUserLoggedIn() == true) {
                                 <strong>Aviso!</strong>
                                 <?php
                                 foreach ($login->messages as $message) {
-                                    echo $message;
+                                    echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
                                 }
                                 ?>
                             </div>

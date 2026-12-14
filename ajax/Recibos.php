@@ -1,12 +1,13 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/auth.php';
+requerirSesionAjax();
 header('Content-Type: application/json; charset=utf-8');
-require_once '../config/conexion.php';
-require_once '../funciones.php';
+require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../funciones.php';
 
 
 $con = new DB();
-$usuario_id = (int)$_SESSION['id_usuario'];
+$usuario_id = (int)($_SESSION['id_usuario'] ?? 0);
 
 // 1. BUSCAR PRÉSTAMOS ACTIVOS
 if (isset($_POST['buscarPrestamosActivos'])) {
@@ -37,6 +38,9 @@ if (isset($_POST['buscarPrestamosActivos'])) {
 if (isset($_POST['obtenerPrestamoCobro'])) {
     $id_prestamo = (int)$_POST['id_prestamo'];
     $fecha_corte = $_POST['fecha'] ?? date('Y-m-d');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$fecha_corte)) {
+        $fecha_corte = date('Y-m-d');
+    }
 
     // Actualizar moras vencidas justo antes de consultar el préstamo
     actualizarMorasVencidas($con, $id_prestamo, $fecha_corte);
@@ -89,8 +93,17 @@ if (isset($_POST['procesarCobro'])) {
     $monto_recibido  = round((float)$_POST['monto_recibo'], 2);
     $formas_pago_id  = (int)$_POST['formas_pago_id'];
     $fecha_recibo    = $_POST['fecha'] ?? date('Y-m-d');
-    $formato_impreso = $_POST['formato_impreso'] ?? 'POS 80mm';
- 
+    $formato_impreso = ($_POST['formato_impreso'] ?? '') === 'A4' ? 'A4' : 'POS 80mm';
+
+    $fechaObj = DateTime::createFromFormat('!Y-m-d', (string)$fecha_recibo);
+    if (!$fechaObj || $fechaObj->format('Y-m-d') !== $fecha_recibo) {
+        echo json_encode(['status' => 'error', 'message' => 'La fecha del recibo no es válida.']);
+        exit;
+    }
+    if ($formas_pago_id <= 0) {
+        echo json_encode(['status' => 'error', 'message' => 'Seleccione una forma de pago.']);
+        exit;
+    }
 
     $mapaTipos = [
         1 => 'Pago Normal',
@@ -100,7 +113,7 @@ if (isset($_POST['procesarCobro'])) {
     ];
     $tipo_pago_texto = $mapaTipos[$tipos_pagos_id] ?? 'Pago Normal';
 
-    if ($prestamo_id <= 0 || $monto_recibido <= 0) {
+    if ($prestamo_id <= 0 || $monto_recibido <= 0 || !isset($mapaTipos[$tipos_pagos_id]) || $tipos_pagos_id === 4) {
         echo json_encode(['status' => 'error', 'message' => 'Datos de cobro inválidos.']);
         exit;
     }
@@ -235,17 +248,20 @@ if (isset($_POST['procesarCobro'])) {
 
                 $nueva_mora_pag = round((float)$c['mora_pagada'] + $ap_mora, 2);
                 $nuevo_balance  = round((float)$c['balance'] - $ap_mora, 2);
+                if ($nuevo_balance < 0.01) $nuevo_balance = 0.00;
+                $estado_cuota   = ($nuevo_balance == 0.00) ? 'Pagada' : $c['estado'];
 
                 $con->update(
-                    "UPDATE prestamos_cuotas SET mora_pagada = ?, balance = ? WHERE id_prestamo_cuota = ?",
-                    "ddi",
-                    [$nueva_mora_pag, $nuevo_balance, $c['id_prestamo_cuota']]
+                    "UPDATE prestamos_cuotas SET mora_pagada = ?, balance = ?, estado = ? WHERE id_prestamo_cuota = ?",
+                    "ddsi",
+                    [$nueva_mora_pag, $nuevo_balance, $estado_cuota, $c['id_prestamo_cuota']]
                 );
 
                 $total_mora = round($total_mora + $ap_mora, 2);
                 $detalles_recibo[] = [
                     'prestamos_cuotas_id' => $c['id_prestamo_cuota'],
                     'seguro_aplicado'     => 0,
+                    'gasto_cierre_aplicado' => 0,
                     'mora_aplicada'       => $ap_mora,
                     'interes_aplicado'    => 0,
                     'capital_aplicado'    => 0
@@ -281,52 +297,50 @@ if (isset($_POST['procesarCobro'])) {
             $n_futuras = count($cuotasFuturas);
 
             if ($nuevo_capital_total <= 0) {
+                // Se saldó todo el capital: las cuotas futuras quedan solo con seguro y gasto de cierre
                 foreach ($cuotasFuturas as $cf) {
-                    $est_c = ((float)$cf['seguro'] == 0) ? 'Pagada' : 'Pendiente';
+                    $resto = round((float)$cf['seguro'] + (float)$cf['gasto_cierre'], 2);
+                    $est_c = ($resto <= 0) ? 'Pagada' : 'Pendiente';
                     $con->update(
-                        "UPDATE prestamos_cuotas SET capital = 0, interes = 0, valor_cuota = seguro, balance = seguro, estado = ? WHERE id_prestamo_cuota = ?",
-                        "si",
-                        [$est_c, $cf['id_prestamo_cuota']]
+                        "UPDATE prestamos_cuotas SET capital = 0, interes = 0, valor_cuota = ?, balance = ?, estado = ? WHERE id_prestamo_cuota = ?",
+                        "ddsi",
+                        [$resto, $resto, $est_c, $cf['id_prestamo_cuota']]
                     );
                 }
             } elseif ($n_futuras > 0) {
-                $i = ((float)$prestamo['tasa'] / 100) * ((int)$prestamo['dias_periodo'] / 30);
-                $esCuotaFija = ((int)$prestamo['tipos_amortizacion_id'] === 1);
+                // Misma tasa por período que se usó al abrir el préstamo (aperturaPrestamo.js)
+                $i = (float)$prestamo['tasa'] / 100;
+                $tipoAmort = (int)$prestamo['tipos_amortizacion_id']; // 1 = Cuota fija, 2 = Capital fijo, 3 = Interés simple
+                $cuota_fija_base = ($tipoAmort === 1 && $i > 0)
+                    ? round($nuevo_capital_total * $i / (1 - pow(1 + $i, -$n_futuras)), 2)
+                    : 0;
+                $capital_fijo = round($nuevo_capital_total / $n_futuras, 2);
+                $interes_simple = round($nuevo_capital_total * $i, 2);
+                $saldo_corr = $nuevo_capital_total;
 
-                if ($esCuotaFija && $i > 0) {
-                    $nueva_cuota_base = round($nuevo_capital_total * $i / (1 - pow(1 + $i, -$n_futuras)), 2);
-                    $saldo_corr = $nuevo_capital_total;
+                foreach ($cuotasFuturas as $idx => $cf) {
+                    $ultima = ($idx === $n_futuras - 1);
 
-                    foreach ($cuotasFuturas as $idx => $cf) {
+                    if ($tipoAmort === 1 && $i > 0) {
                         $interes_k = round($saldo_corr * $i, 2);
-                        $capital_k = ($idx === $n_futuras - 1) ? $saldo_corr : round($nueva_cuota_base - $interes_k, 2);
-                        $saldo_corr = round($saldo_corr - $capital_k, 2);
-                        $seg_k = (float)$cf['seguro'];
-                        $val_cuota = round($capital_k + $interes_k + $seg_k, 2);
-
-                        $con->update(
-                            "UPDATE prestamos_cuotas SET capital = ?, interes = ?, valor_cuota = ?, balance = ? WHERE id_prestamo_cuota = ?",
-                            "ddddi",
-                            [$capital_k, $interes_k, $val_cuota, $val_cuota, $cf['id_prestamo_cuota']]
-                        );
+                        $capital_k = $ultima ? $saldo_corr : round($cuota_fija_base - $interes_k, 2);
+                    } elseif ($tipoAmort === 2) {
+                        $interes_k = round($saldo_corr * $i, 2);
+                        $capital_k = $ultima ? $saldo_corr : $capital_fijo;
+                    } else {
+                        $interes_k = $interes_simple;
+                        $capital_k = $ultima ? $saldo_corr : $capital_fijo;
                     }
-                } else {
-                    $cap_k = round($nuevo_capital_total / $n_futuras, 2);
-                    $int_k = round($nuevo_capital_total * $i, 2);
-                    $acum_cap = 0;
 
-                    foreach ($cuotasFuturas as $idx => $cf) {
-                        $c_final = ($idx === $n_futuras - 1) ? round($nuevo_capital_total - $acum_cap, 2) : $cap_k;
-                        $acum_cap = round($acum_cap + $c_final, 2);
-                        $seg_k = (float)$cf['seguro'];
-                        $val_cuota = round($c_final + $int_k + $seg_k, 2);
+                    $capital_k  = round(min($capital_k, $saldo_corr), 2);
+                    $saldo_corr = round($saldo_corr - $capital_k, 2);
+                    $val_cuota  = round($capital_k + $interes_k + (float)$cf['seguro'] + (float)$cf['gasto_cierre'], 2);
 
-                        $con->update(
-                            "UPDATE prestamos_cuotas SET capital = ?, interes = ?, valor_cuota = ?, balance = ? WHERE id_prestamo_cuota = ?",
-                            "ddddi",
-                            [$c_final, $int_k, $val_cuota, $val_cuota, $cf['id_prestamo_cuota']]
-                        );
-                    }
+                    $con->update(
+                        "UPDATE prestamos_cuotas SET capital = ?, interes = ?, valor_cuota = ?, balance = ? WHERE id_prestamo_cuota = ?",
+                        "ddddi",
+                        [$capital_k, $interes_k, $val_cuota, $val_cuota, $cf['id_prestamo_cuota']]
+                    );
                 }
             }
 
@@ -334,6 +348,7 @@ if (isset($_POST['procesarCobro'])) {
                 $detalles_recibo[] = [
                     'prestamos_cuotas_id' => $cuotasFuturas[0]['id_prestamo_cuota'],
                     'seguro_aplicado'     => 0,
+                    'gasto_cierre_aplicado' => 0,
                     'mora_aplicada'       => 0,
                     'interes_aplicado'    => 0,
                     'capital_aplicado'    => $monto_recibido
@@ -348,7 +363,12 @@ if (isset($_POST['procesarCobro'])) {
         $resRest = $con->select("SELECT COALESCE(SUM(balance), 0) AS bal_restante FROM prestamos_cuotas WHERE prestamos_id = ?", "i", [$prestamo_id])[0];
         $balance_posterior = round((float)$resRest['bal_restante'], 2);
 
-        $estado_prestamo = ($nuevo_cap_prestamo == 0.00 && $balance_posterior == 0.00) ? 0 : 1;
+        // Si ya no queda balance en ninguna cuota, el préstamo queda saldado
+        // (también absorbe diferencias de centavos por redondeo en el capital).
+        $estado_prestamo = ($balance_posterior <= 0.00) ? 0 : 1;
+        if ($estado_prestamo === 0) {
+            $nuevo_cap_prestamo = 0.00;
+        }
 
         $con->update(
             "UPDATE prestamos SET capital_pendiente = ?, estado = ?, usuario_modificacion_id = ? WHERE id_prestamos = ?",
@@ -384,8 +404,10 @@ if (isset($_POST['procesarCobro'])) {
             $usuario_id
         ]);
 
-        $resId = $con->select("SELECT LAST_INSERT_ID() AS id")[0];
-        $recibo_id = (int)$resId['id'];
+        $recibo_id = (int)$con->getLastInsertId();
+        if ($recibo_id <= 0) {
+            throw new Exception("No se pudo registrar el recibo.");
+        }
 
         foreach ($detalles_recibo as $det) {
             $con->insert("
@@ -413,14 +435,16 @@ if (isset($_POST['procesarCobro'])) {
             'estado_prestamo'   => $estado_prestamo,
             'balance_posterior' => $balance_posterior,
             'desglose'          => [
-                'seguro'  => $total_seguro,
-                'mora'    => $total_mora,
+                'seguro'       => $total_seguro,
+                'gasto_cierre' => $total_gasto_cierre,
+                'mora'         => $total_mora,
                 'interes' => $total_interes,
                 'capital' => $total_capital
             ]
         ]);
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
         $con->rollback();
+        error_log('procesarCobro: ' . $e->getMessage());
         echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
     }
     exit;

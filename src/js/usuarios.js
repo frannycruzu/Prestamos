@@ -1,6 +1,21 @@
+var tablaUsuarios = null;
+var accion = "registrar";
+
 $(document).ready(function () {
-  var tablaUsuarios, accion;
   getUsuarios();
+
+  $("#btnBuscar").on("click", getUsuarios);
+  $("#consultaRol, #consultaEstado").on("change", getUsuarios);
+  $("#filtroGeneral").on("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      getUsuarios();
+    }
+  });
+  $("#btnLimpiarFiltros").on("click", function () {
+    $("#filtroGeneral, #consultaRol, #consultaEstado").val("");
+    getUsuarios();
+  });
 });
 
 function registarUsuario() {
@@ -13,19 +28,16 @@ function registarUsuario() {
     idUsuario: $("#idUsuario").val(),
   };
 
-  datos = {
+  const datos = {
     parametros: parametros,
     accion: accion,
     registarUsuario: 1,
     password: $("#password").val(),
   };
-  
-  console.log(datos);
 
   if (validarInputVacios($("#formAgregarUsuario").find("input, select"))) {
     if (validarPass($("#password").val()) || accion == "editar") {
       $("#password").removeClass("is-invalid").addClass("is-valid");
-      console.log(datos);
 
       if (validarCorreo($("#correo").val())) {
         $("#correo").removeClass("is-invalid").addClass("is-valid");
@@ -33,9 +45,14 @@ function registarUsuario() {
           type: "POST",
           url: "../ajax/Usuarios.php",
           data: datos,
-          success: function (datos) {
-            result = JSON.parse(datos);
-            console.log(result);
+          dataType: "json",
+          beforeSend: function () {
+            $("#guardarUsuario").addClass("disabled");
+          },
+          complete: function () {
+            $("#guardarUsuario").removeClass("disabled");
+          },
+          success: function (result) {
             if (result.estatus >= 1) {
               showMessage(
                 "Registro guardado",
@@ -48,7 +65,7 @@ function registarUsuario() {
             } else {
               showMessage(
                 "Hubo un Error",
-                "No se puedo guardar el usuario",
+                result.mensaje || "No se pudo guardar el usuario",
                 "error",
               );
             }
@@ -58,7 +75,6 @@ function registarUsuario() {
         $("#correo").addClass("is-invalid").removeClass("is-valid");
       }
     } else {
-      console.log("password");
       $("#password").addClass("is-invalid").removeClass("is-valid");
     }
   }
@@ -89,22 +105,29 @@ if ($("#tablaUsuarios").length) {
         {
           data: "nombre_completo",
           className: "nombre",
+          render: $.fn.dataTable.render.text(),
         },
         {
           data: "usuario",
           className: "usuario",
+          render: $.fn.dataTable.render.text(),
         },
         {
           data: "correo",
           className: "documento",
+          render: $.fn.dataTable.render.text(),
         },
         {
           data: "rol",
           className: "rol",
+          render: $.fn.dataTable.render.text(),
         },
         {
           data: "fecha_creacion",
           className: "limite-credito",
+          render: function (d, type) {
+            return type === "display" ? formatoFecha(d) : d;
+          },
         },
         {
           data: "estado",
@@ -120,8 +143,16 @@ if ($("#tablaUsuarios").length) {
         {
           data: null,
           className: "action text-center",
-          defaultContent:
-            "<button type='button' class='btn btn-secondary' data-bs-toggle='modal' title='Editar Usuario' data-bs-target='#modalAgregarUsuario' data-titulo='Editar Usuario' data-accion='editar'> <i class='fa-solid fa-pen-to-square'></i></button>",
+          orderable: false,
+          render: function (data, type, row) {
+            const activo = String(row.estado) === "1";
+            return (
+              "<div class='d-inline-flex gap-1'>" +
+              "<button type='button' class='btn btn-sm btn-secondary' data-bs-toggle='modal' title='Editar Usuario' data-bs-target='#modalAgregarUsuario' data-titulo='Editar Usuario' data-accion='editar'><i class='fa-solid fa-pen-to-square'></i></button>" +
+              `<button type='button' class='btn btn-sm ${activo ? "btn-outline-danger" : "btn-outline-success"} btn-cambio-estado-usuario' title='${activo ? "Desactivar" : "Activar"} usuario'><i class='fa-solid ${activo ? "fa-user-slash" : "fa-user-check"}'></i></button>` +
+              "</div>"
+            );
+          },
         },
       ],
     });
@@ -145,7 +176,7 @@ function getUsuarios() {
     data: datos,
     success: function (datos) {
       tablaUsuarios.clear().draw();
-      result = JSON.parse(datos);
+      const result = typeof datos === "string" ? JSON.parse(datos) : datos;
       if (result.data != null) {
         tablaUsuarios.rows.add(result.data).draw();
       }
@@ -192,30 +223,36 @@ $("#nombre_completo").on("input", function () {
   );
 });
 
-$(document).on("click", "#cambioEstadoUsuario", function () {
+$(document).on("click", ".btn-cambio-estado-usuario", function () {
   const fila = $(this).closest("tr");
   const datosFila = tablaUsuarios.row(fila).data();
-  var datos = {
-    cambioEstadoUsuario: 1,
-    id_usuario: datosFila.id_usuario,
-    estado: datosFila.estado,
-  };
-  $.ajax({
-    type: "POST",
-    url: "../ajax/Usuarios.php",
-    data: datos,
-    success: function (datos) {
-      var result = JSON.parse(datos);
-      getUsuarios();
-      if (result.estatus == 1) {
-        showMessage(
-          "Estado Cambiado",
-          "Se cambio el estado con exito",
-          "success",
-        );
-      } else {
-        showMessage("Hubo un Error", "No se cambio el estado", "error");
-      }
-    },
+  if (!datosFila) return;
+  const activo = String(datosFila.estado) === "1";
+  showConfirmationMessage(
+    activo ? "¿Desactivar usuario?" : "¿Activar usuario?",
+    `Usuario: ${datosFila.usuario}`,
+    "question",
+    "Sí",
+    "No",
+  ).then(function (confirmado) {
+    if (!confirmado) return;
+    $.ajax({
+      type: "POST",
+      url: "../ajax/Usuarios.php",
+      data: {
+        cambioEstadoUsuario: 1,
+        id_usuario: datosFila.id_usuario,
+        estado: datosFila.estado,
+      },
+      dataType: "json",
+      success: function (result) {
+        getUsuarios();
+        if (result.estatus == 1) {
+          showMessage("Estado Cambiado", "Se cambió el estado con éxito", "success");
+        } else {
+          showMessage("Hubo un Error", result.mensaje || "No se cambió el estado", "error");
+        }
+      },
+    });
   });
 });

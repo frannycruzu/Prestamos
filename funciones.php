@@ -12,10 +12,14 @@ function validarCorreo(string $correo)
     return preg_match($regexCorreo, $correo);
 }
 
+/**
+ * Devuelve false si algún parámetro está vacío.
+ * Nota: el valor "0" SÍ se considera lleno (ej. estado = 0 / Inactivo).
+ */
 function validarParametros(array $parametros)
 {
     foreach ($parametros as $dato) {
-        if ($dato == "" || $dato == null || empty($dato)) {
+        if ($dato === null || (is_string($dato) && trim($dato) === '') || (is_array($dato) && empty($dato))) {
             return false;
         }
     }
@@ -30,13 +34,39 @@ function deudaActivaCliente($clientes_id, $con)
                 c.limite_credito,
                 COALESCE(SUM(p.capital_pendiente), 0) AS deuda_activa
             FROM clientes c
-            LEFT JOIN prestamos p ON c.id_cliente = p.clientes_id AND p.estado = 'Activo'
+            LEFT JOIN prestamos p ON c.id_cliente = p.clientes_id AND p.estado = 1
             WHERE c.id_cliente = ?
             GROUP BY c.id_cliente, c.limite_credito", "i", [$clientes_id]);
 
     return $resultado;
 }
 
+
+/**
+ * Mora que se cobra por cada período vencido de una cuota.
+ * tipo_mora (campo prestamos.mora): 0 = sin mora, 1 = porcentual (% de la cuota), 2 = monto fijo (RD$).
+ * Para préstamos antiguos sin tipo definido se mantiene la regla anterior: <= 10 es porcentaje, > 10 es monto fijo.
+ */
+function calcularMoraUnitaria(int $tipoMora, float $valorMora, float $valorCuota): float
+{
+    if ($valorMora <= 0) {
+        return 0.00;
+    }
+    if ($tipoMora === 2) {
+        return round($valorMora, 2);
+    }
+    if ($tipoMora === 1 && $valorMora <= 100) {
+        return round($valorCuota * ($valorMora / 100), 2);
+    }
+    if ($tipoMora === 1) {
+        // Un porcentaje mayor a 100% no tiene sentido: se trata como monto fijo
+        return round($valorMora, 2);
+    }
+    if ($tipoMora === 0) {
+        return 0.00;
+    }
+    return $valorMora <= 10 ? round($valorCuota * ($valorMora / 100), 2) : round($valorMora, 2);
+}
 
 function actualizarMorasVencidas(DB $con, ?int $prestamo_id = null, ?string $fecha_corte = null): void
 {
@@ -66,16 +96,7 @@ function actualizarMorasVencidas(DB $con, ?int $prestamo_id = null, ?string $fec
         // Cantidad de períodos vencidos según la frecuencia del préstamo
         $periodosVencidos = (int)floor(($diasAtraso - 1) / $diasFrecuencia) + 1;
 
-        $valorMora = (float)$c['valor_mora'];
-
-        // Si valor_mora <= 10 (y > 0) se calcula porcentual; si es > 10 se suma como monto fijo
-        if ($valorMora <= 0) {
-            $moraUnitaria = 0.00;
-        } elseif ($valorMora <= 10) {
-            $moraUnitaria = round((float)$c['valor_cuota'] * ($valorMora / 100), 2);
-        } else {
-            $moraUnitaria = round($valorMora, 2);
-        }
+        $moraUnitaria = calcularMoraUnitaria((int)$c['mora'], (float)$c['valor_mora'], (float)$c['valor_cuota']);
 
         $moraTotalEsperada = round($moraUnitaria * $periodosVencidos, 2);
         $moraActualBD      = (float)$c['mora_acumulada'];

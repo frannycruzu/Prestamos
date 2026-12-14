@@ -1,6 +1,6 @@
 <!-- MODAL VISTA 360° DEL CLIENTE / GARANTE (Botón Ojo) -->
 <div class="modal fade" id="modalDetalleCliente" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down">
         <div class="modal-content border-0 shadow">
             <!-- Cabecera con Identidad y Badge de Perfil -->
             <div class="modal-header bg-dark text-white py-2">
@@ -15,15 +15,15 @@
             <!-- Resumen Financiero Rápido (Solo visible si es Cliente Oficial) -->
             <div class="bg-light border-bottom px-3 py-2" id="det_barra_credito">
                 <div class="row text-center g-2 small">
-                    <div class="col-4 border-end">
+                    <div class="col-12 col-sm-4 border-end">
                         <span class="text-muted d-block">Límite Aprobado</span>
                         <strong class="text-dark" id="det_limite_credito">RD$ 0.00</strong>
                     </div>
-                    <div class="col-4 border-end">
+                    <div class="col-12 col-sm-4 border-end">
                         <span class="text-muted d-block">Capital Adeudado</span>
                         <strong class="text-danger" id="det_capital_adeudado">RD$ 0.00</strong>
                     </div>
-                    <div class="col-4">
+                    <div class="col-12 col-sm-4">
                         <span class="text-muted d-block">Crédito Disponible</span>
                         <strong class="text-success" id="det_credito_disponible">RD$ 0.00</strong>
                     </div>
@@ -59,10 +59,10 @@
                     <!-- PESTAÑA 1: GENERAL + TELÉFONOS -->
                     <div class="tab-pane fade show active" id="det-tab-general">
                         <div class="row g-2 mb-3">
-                            <div class="col-md-4"><span class="text-muted d-block">Documento:</span><strong id="det_documento">-</strong></div>
-                            <div class="col-md-4"><span class="text-muted d-block">Fecha Nacimiento:</span><strong id="det_nacimiento">-</strong></div>
-                            <div class="col-md-4"><span class="text-muted d-block">Estado Civil:</span><strong id="det_estado_civil">-</strong></div>
-                            <div class="col-md-4"><span class="text-muted d-block">Nacionalidad:</span><strong id="det_nacionalidad">-</strong></div>
+                            <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Documento:</span><strong id="det_documento">-</strong></div>
+                            <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Fecha Nacimiento:</span><strong id="det_nacimiento">-</strong></div>
+                            <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Estado Civil:</span><strong id="det_estado_civil">-</strong></div>
+                            <div class="col-sm-6 col-md-4"><span class="text-muted d-block">Nacionalidad:</span><strong id="det_nacionalidad">-</strong></div>
                             <div class="col-md-8"><span class="text-muted d-block">Correo Electrónico:</span><strong id="det_correo">-</strong></div>
                             <div class="col-12"><span class="text-muted d-block">Dirección:</span><strong id="det_direccion">-</strong></div>
                             <div class="col-12"><span class="text-muted d-block">Referencia de Llegada:</span><strong id="det_referencia">-</strong></div>

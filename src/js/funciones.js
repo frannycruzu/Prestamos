@@ -48,8 +48,7 @@ function showConfirmationMessage(
 function validarInputVacios(forulario) {
   let cont = 0;
   $.each(forulario, function (i, d) {
-    console.log($(d).attr("disabled"));
-    if (!$(d).attr("disabled")) {
+    if (!$(d).prop("disabled") && $(d).attr("type") !== "hidden") {
       if ($(d).val() == "" || $(d).val() == null) {
         $(d).addClass("is-invalid").removeClass("is-valid");
         cont++;
@@ -262,7 +261,50 @@ function formatearMoneda(data, type = "display") {
   );
 }
 
-function formatoFecha(fechaActual) {
-  const fechaFormateada = `${String(fechaActual.getDate()).padStart(2, "0")}/${String(fechaActual.getMonth() + 1).padStart(2, "0")}/${fechaActual.getFullYear()}`;
-  return fechaFormateada;
+// Convierte "YYYY-MM-DD" (o "YYYY-MM-DD HH:MM:SS") en una fecha LOCAL.
+// new Date("2026-01-15") la interpreta en UTC y en RD (UTC-4) muestra el día anterior.
+function fechaLocal(valor) {
+  if (valor instanceof Date) return new Date(valor.getTime());
+  const m = String(valor || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) return new Date(valor);
+  return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
 }
+
+// Devuelve la fecha como "YYYY-MM-DD" usando la hora local (no UTC)
+function fechaISO(fecha) {
+  const f = fechaLocal(fecha);
+  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+}
+
+// Devuelve la fecha como "dd/mm/yyyy". Acepta un Date o un texto "YYYY-MM-DD".
+function formatoFecha(fechaActual) {
+  if (fechaActual === null || fechaActual === undefined || fechaActual === "") return "";
+  const f = fechaLocal(fechaActual);
+  if (isNaN(f.getTime())) return String(fechaActual);
+  return `${String(f.getDate()).padStart(2, "0")}/${String(f.getMonth() + 1).padStart(2, "0")}/${f.getFullYear()}`;
+}
+
+// Escapa texto antes de insertarlo como HTML (evita romper la tabla o inyectar código)
+function escaparHtml(texto) {
+  return String(texto === null || texto === undefined ? "" : texto)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Si el servidor responde que la sesión expiró, se envía al usuario al login
+$(document).ajaxError(function (evento, xhr) {
+  if (xhr && xhr.status === 401) {
+    Swal.fire({
+      icon: "info",
+      title: "Sesión expirada",
+      text: "Su sesión terminó. Inicie sesión nuevamente.",
+      confirmButtonText: "Ir al login",
+    }).then(function () {
+      const base = $('meta[name="base-url"]').attr("content") || "";
+      window.location.href = base + "/login.php";
+    });
+  }
+});
