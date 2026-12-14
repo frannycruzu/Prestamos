@@ -1,0 +1,155 @@
+body {
+    overflow-x: hidden;
+    background-color: #f4f6f9;
+}
+
+/* Estructura del Sidebar */
+#sidebar {}
+
+#sidebar.collapsed {
+    margin-left: -260px;
+}
+
+.sidebar-header {
+    padding: 1.25rem;
+    background-color: #0f172a;
+    border-bottom: 1px solid #334155;
+}
+
+/* Títulos de las 4 secciones */
+.sidebar-heading {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    padding: 1.1rem 1.25rem 0.35rem;
+}
+
+/* Enlaces del menú */
+#sidebar .nav-link {
+    color: #cbd5e1;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+}
+
+#sidebar .nav-link:hover {
+    background-color: #334155;
+    color: #ffffff;
+}
+
+#sidebar .nav-link.active {
+    background-color: #2563eb25;
+    color: #60a5fa;
+    border-left-color: #3b82f6;
+    font-weight: 600;
+}
+
+#sidebar .nav-link i.menu-icon {
+    width: 22px;
+    font-size: 0.95rem;
+    margin-right: 10px;
+    text-align: center;
+}
+
+
+/* El contenedor de los enlaces del menú crece y hace scroll interno si es necesario */
+#sidebar .nav {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    /* <-- CLAVE: evita que los ítems salten a una segunda columna */
+    flex-grow: 1;
+    overflow-y: auto;
+    /* Activa el scroll vertical solo cuando falta altura */
+    overflow-x: hidden;
+    /* Oculta cualquier desbordamiento lateral */
+}
+
+#sidebar .nav-item,
+#sidebar .nav-link {
+    flex-shrink: 0;
+}
+
+
+#sidebar .nav::-webkit-scrollbar {
+    width: 5px;
+}
+#sidebar .nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+
+/* Submenús */
+.submenu .nav-link {
+    padding-left: 3rem !important;
+    font-size: 0.86rem !important;
+}
+
+
+.chevron-icon {
+    margin-left: auto;
+    font-size: 0.75rem;
+    transition: transform 0.2s;
+}
+
+[aria-expanded="true"] .chevron-icon {
+    transform: rotate(90deg);
+}
+
+/* Evita que el piquito empuje o asome por el borde */
+body {
+    overflow-x: hidden;
+}
+
+/* Transición suave para el sidebar y el contenido principal */
+#sidebar {
+    width: 260px;
+    height: 100vh;
+    /* Ocupa exactamente el alto de la ventana */
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+
+    transition: all 0.3s ease;
+    background-color: #1e293b;
+    /* Azul pizarra oscuro */
+    color: #cbd5e1;
+    transition: all 0.3s;
+}
+
+#content {
+    margin-left: 250px;
+    transition: margin-left 0.3s ease;
+}
+
+/* Estado oculto en pantallas grandes (Desktop) */
+/* Mueve exactamente el mismo ancho (o unos píxeles extra como -265px) */
+#sidebar.oculto {
+    margin-left: -260px;
+}
+
+#content.expandido {
+    margin-left: 0;
+}
+
+/* Comportamiento en móviles/tablets (pantallas menores a 768px) */
+@media (max-width: 1090px) {
+    #sidebar {
+        margin-left: -260px;
+        /* Oculto por defecto en móvil */
+    }
+
+    #sidebar.oculto {
+        margin-left: 0;
+        /* Se muestra al presionar el botón */
+    }
+
+    #content {
+        margin-left: 0;
+    }
+}
