@@ -1,0 +1,101 @@
+    <?php require_once __DIR__ . '/config/app.php'; ?>
+
+    <nav id="sidebar" class="d-flex flex-column">
+        <!-- Logo / Nombre del Sistema -->
+        <div class="sidebar-header d-flex align-items-center justify-content-between">
+            <span class="fs-5 fw-bold text-white">
+                <i class="fas fa-landmark text-primary me-2"></i>CrediGest
+            </span>
+        </div>
+
+        <ul class="nav flex-column mb-auto pb-4">
+            <!-- Dashboard -->
+            <li class="nav-item mt-2">
+                <a href="<?= BASE_URL ?>/index.php" class="nav-link" data-vista="dashboard">
+                    <i class="fas fa-chart-pie menu-icon"></i> Resumen General
+                </a>
+            </li>
+
+            <!-- SECCIÓN 1: CLIENTES -->
+            <li class="sidebar-heading">Clientes/Garantes</li>
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/Clientes/mantenimientoCliente.php" class="nav-link" data-vista="clientes-registro">
+                    <i class="fas fa-user-plus menu-icon"></i> Registrar
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/Clientes/consultarCliente.php" class="nav-link" data-vista="clientes-consulta">
+                    <i class="fas fa-users menu-icon"></i> Consultar
+                </a>
+            </li>
+
+            <!-- SECCIÓN 2: PRÉSTAMOS -->
+            <li class="sidebar-heading">Préstamos</li>
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/Prestamos/aperturaPrestamo.php" class="nav-link" data-vista="prestamos-apertura">
+                    <i class="fas fa-hand-holding-usd menu-icon"></i> Apertura de Préstamo
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#prestamos-renovacion" class="nav-link" data-vista="prestamos-renovacion">
+                    <i class="fas fa-sync-alt menu-icon"></i> Renovaciones
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/Prestamos/consultarPrestamos.php" class="nav-link" data-vista="prestamos-consulta">
+                    <i class="fas fa-file-invoice-dollar menu-icon"></i> Cartera de Préstamos
+                </a>
+            </li>
+
+            <!-- SECCIÓN 3: CAJA / RECIBOS -->
+            <li class="sidebar-heading">Caja y Recibos</li>
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/Caja/cobrosPrestamos.php" class="nav-link" data-vista="recibos-cobro">
+                    <i class="fas fa-cash-register menu-icon"></i> Cobro de Cuotas
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/Caja/consultar.php" class="nav-link" data-vista="recibos-historial">
+                    <i class="fas fa-receipt menu-icon"></i> Historial de Recibos
+                </a>
+            </li>
+
+            <!-- SECCIÓN 4: MANTENIMIENTO / CONFIGURACIÓN -->
+            <li class="sidebar-heading">Mantenimiento</li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="collapse" href="#menuCatalogos" role="button" aria-expanded="false">
+                    <i class="fas fa-sliders-h menu-icon"></i> Tablas Auxiliares
+                    <i class="fas fa-chevron-right chevron-icon"></i>
+                </a>
+                <div class="collapse submenu" id="menuCatalogos">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a href="#cat-tipos-prestamo" class="nav-link" data-vista="cat-tipos-prestamo">Tipos de Préstamo</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#cat-documentos" class="nav-link" data-vista="cat-documentos">Tipos de Documento</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#cat-metodos-pago" class="nav-link" data-vista="cat-metodos-pago">Métodos de Pago</a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/Configuracion/usuarios.php" class="nav-link" data-vista="config-usuarios">
+                    <i class="fas fa-user-shield menu-icon"></i> Usuarios y Accesos
+                </a>
+            </li>
+        </ul>
+
+        <!-- Pie del Sidebar (Usuario en sesión) -->
+        <div class="p-3 border-top border-secondary d-flex align-items-center justify-content-between" style="background-color: #0f172a;">
+            <div class="small">
+                <div class="text-white fw-semibold" id="lblUsuarioSesion"><?php echo $_SESSION['nombre_completo'] ?></div>
+                <span class="text-success" style="font-size: 0.75rem;"><i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>En línea</span>
+            </div>
+            <a href="/sistema-prestamos/login.php?logout" class="cerrarSesion btn btn-sm btn-outline-danger" title="Cerrar sesión">
+                <i class="fas fa-sign-out-alt"></i>
+            </a>
+        </div>
+    </nav>
