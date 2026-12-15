@@ -110,11 +110,16 @@ function formatearTelefono(texto) {
   return digits.slice(0, 3) + "-" + digits.slice(3, 6) + "-" + digits.slice(6);
 }
 
+// La Cédula es el tipo de documento con id 1 (aunque se le cambie el nombre en Tablas Auxiliares)
+function esOpcionCedula(opcion) {
+  if (!opcion) return false;
+  return String(opcion.value) === "1" || opcion.text.replace(/\s*\(inactivo\)$/i, "").trim() === "Cédula";
+}
+
 // Aplica al documento el filtro, formato e indicaciones de entrada según su tipo
 function validarTipoDocumento(input, selectorDocumento) {
   const opcion = selectorDocumento.options[selectorDocumento.selectedIndex];
-  const tipoDocumento = opcion ? opcion.text.trim() : "";
-  if (tipoDocumento !== "Cédula") {
+  if (!esOpcionCedula(opcion)) {
     input.value = input.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 13);
     input.pattern = "[a-zA-Z0-9]{1,13}";
     input.inputMode = "text";
@@ -146,7 +151,7 @@ function instalarFormatoDocumento(input, selectorDocumento) {
 function documentoNormalizado(input, selectorDocumento) {
   validarTipoDocumento(input, selectorDocumento);
   const opcion = selectorDocumento.options[selectorDocumento.selectedIndex];
-  if (opcion && opcion.text.trim() === "Cédula") {
+  if (esOpcionCedula(opcion)) {
     return input.value.replace(/\D/g, "");
   }
   return input.value.replace(/[^a-zA-Z0-9]/g, "");
