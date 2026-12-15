@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/auth.php';
 requerirSesionPagina();
-$ventana = "Nuevo Registro";
+$ventana = "Registrar Cliente";
 
 $id_cliente = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 if ($id_cliente > 0) {
@@ -443,7 +443,7 @@ $tituloPagina = ($id_cliente > 0 ? 'Editar Expediente' : 'Registrar Cliente/Gara
     <?php include("../Modals/nuevoGarante.php"); ?>
     <?php include("../Modals/buscarGarante.php"); ?>
     <?php include("../scripts.php"); ?>
-    <script src="../src/js/mantenimientoCliente.js?v=20261215"></script>
+    <script src="../src/js/mantenimientoCliente.js?v=<?= APP_VERSION ?>"></script>
 </body>
 
 </html>

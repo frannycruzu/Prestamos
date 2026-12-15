@@ -110,7 +110,6 @@ function formatearTelefono(texto) {
   return digits.slice(0, 3) + "-" + digits.slice(3, 6) + "-" + digits.slice(6);
 }
 
-// La Cédula es el tipo de documento con id 1 (aunque se le cambie el nombre en Tablas Auxiliares)
 function esOpcionCedula(opcion) {
   if (!opcion) return false;
   return String(opcion.value) === "1" || opcion.text.replace(/\s*\(inactivo\)$/i, "").trim() === "Cédula";
@@ -237,7 +236,6 @@ function getTipoPago() {
   });
 }
 
-
 function getFormasPago() {
   return $.ajax({
     type: "POST",
@@ -266,8 +264,6 @@ function formatearMoneda(data, type = "display") {
   );
 }
 
-// Convierte "YYYY-MM-DD" (o "YYYY-MM-DD HH:MM:SS") en una fecha LOCAL.
-// new Date("2026-01-15") la interpreta en UTC y en RD (UTC-4) muestra el día anterior.
 function fechaLocal(valor) {
   if (valor instanceof Date) return new Date(valor.getTime());
   const m = String(valor || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
@@ -275,13 +271,11 @@ function fechaLocal(valor) {
   return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
 }
 
-// Devuelve la fecha como "YYYY-MM-DD" usando la hora local (no UTC)
 function fechaISO(fecha) {
   const f = fechaLocal(fecha);
   return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
 }
 
-// Devuelve la fecha como "dd/mm/yyyy". Acepta un Date o un texto "YYYY-MM-DD".
 function formatoFecha(fechaActual) {
   if (fechaActual === null || fechaActual === undefined || fechaActual === "") return "";
   const f = fechaLocal(fechaActual);
@@ -289,7 +283,6 @@ function formatoFecha(fechaActual) {
   return `${String(f.getDate()).padStart(2, "0")}/${String(f.getMonth() + 1).padStart(2, "0")}/${f.getFullYear()}`;
 }
 
-// Escapa texto antes de insertarlo como HTML (evita romper la tabla o inyectar código)
 function escaparHtml(texto) {
   return String(texto === null || texto === undefined ? "" : texto)
     .replace(/&/g, "&amp;")
@@ -299,7 +292,6 @@ function escaparHtml(texto) {
     .replace(/'/g, "&#39;");
 }
 
-// Si el servidor responde que la sesión expiró, se envía al usuario al login
 $(document).ajaxError(function (evento, xhr) {
   if (xhr && xhr.status === 401) {
     Swal.fire({

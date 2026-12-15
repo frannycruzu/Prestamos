@@ -329,7 +329,6 @@ $(document).ready(function () {
         prestamoActual = res.prestamo;
         cuotasActuales = res.cuotas;
 
-        // prestamos.mora: 0 = sin mora, 1 = porcentual, 2 = monto fijo
         const tipoMora = parseInt(prestamoActual.mora, 10);
         const valorMora = parseFloat(prestamoActual.valor_mora) || 0;
         const moraFija = tipoMora === 2 || (tipoMora !== 1 && valorMora > 10) || (tipoMora === 1 && valorMora > 100);
@@ -580,7 +579,7 @@ $(document).ready(function () {
   $("#formProcesarCobro").on("submit", function (e) {
     e.preventDefault();
     const $btn = $("#btnGuardarRecibo");
-    if ($btn.prop("disabled")) return; // evita recibos duplicados por doble clic
+    if ($btn.prop("disabled")) return;
     const payload = $(this).serialize() + "&procesarCobro=1";
     const formaPago = $("#formas_pago_id").val();
     const monto = parseFloat($("#monto_recibo").val());

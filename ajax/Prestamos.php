@@ -178,12 +178,10 @@ if (isset($_POST['getTipoPago'])) {
 }
 if (isset($_POST['getFormasPago'])) {
     $con = new DB();
-    // Solo los métodos de pago activos (si la tabla tiene columna estado)
     $tieneEstado = $con->select("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'formas_pago' AND COLUMN_NAME = 'estado'");
     $tipos_cuotas = $con->select("SELECT * FROM formas_pago" . ($tieneEstado ? " WHERE estado = 1" : "") . " ORDER BY descripcion");
     echo json_encode(array('data' => $tipos_cuotas));
 }
-
 
 if (isset($_POST['guardarPrestamo'])) {
     header('Content-Type: application/json; charset=utf-8');
@@ -217,8 +215,6 @@ if (isset($_POST['guardarPrestamo'])) {
             exit;
         }
 
-        // La proyección enviada debe coincidir con el préstamo: misma cantidad de cuotas
-        // y la suma del capital debe ser igual al monto prestado.
         if (count($cuotas) !== $plazos) {
             echo json_encode(['status' => 'error', 'message' => 'La cantidad de cuotas no coincide con los plazos. Vuelva a calcular la tabla.']);
             exit;
@@ -236,7 +232,6 @@ if (isset($_POST['guardarPrestamo'])) {
             exit;
         }
 
-        // Renovación: el préstamo nuevo salda el préstamo activo indicado
         $renovarId = (int) ($_POST['renovar_prestamo_id'] ?? 0);
         $liquidacion = null;
         $capitalLiberado = 0.0;
@@ -254,14 +249,12 @@ if (isset($_POST['guardarPrestamo'])) {
                 echo json_encode(['status' => 'error', 'message' => 'El monto del nuevo préstamo debe cubrir al menos el saldo a renovar (RD$ ' . number_format($liquidacion['total'], 2) . ').']);
                 exit;
             }
-            // Lo que el cliente recibe en mano: el monto (menos el gasto de cierre si no se financia) menos lo que se salda
             $netoPrestamo = (int) ($_POST['gasto_cierre_financiado'] ?? 0) === 1 ? $monto : $monto - (float) ($_POST['gasto_cierre'] ?? 0);
             $_POST['desembolso'] = round($netoPrestamo - $liquidacion['total'], 2);
             if ($_POST['desembolso'] < 0) {
                 echo json_encode(['status' => 'error', 'message' => 'El monto no alcanza para saldar el préstamo anterior y cubrir el gasto de cierre. Aumente el monto o financie el gasto de cierre.']);
                 exit;
             }
-            // El capital del préstamo viejo deja de contar como deuda al renovarlo
             $capitalLiberado = (float) $liquidacion['prestamo']['capital_pendiente'];
             asegurarColumnasRenovacion($con);
         }
@@ -356,7 +349,6 @@ if (isset($_POST['guardarPrestamo'])) {
             }
         }
 
-        // 4. Si es una renovación: enlazar y cerrar el préstamo anterior
         if ($liquidacion) {
             $tieneEnlace = $con->select("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'prestamos' AND COLUMN_NAME = 'prestamo_renovado_id'");
             if ($tieneEnlace) {
@@ -383,8 +375,6 @@ if (isset($_POST['guardarPrestamo'])) {
 
         // 5. Confirmar toda la operación
         $con->commit();
-
-        //$con->rollback();
         echo json_encode([
             'status' => 'ok',
             'id_prestamo' => $idPrestamo,

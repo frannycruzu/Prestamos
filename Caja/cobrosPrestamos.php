@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/auth.php';
 requerirSesionPagina();
-$ventana = "Cobros";
+$ventana = "Cobro de Cuotas";
 $tituloPagina = $ventana . " | CrediGest";
 // Si viene desde el Resumen General (?prestamo_id=X)
 $prestamo_id_url = isset($_GET['prestamo_id']) ? (int)$_GET['prestamo_id'] : 0;
@@ -253,7 +253,7 @@ $prestamo_id_url = isset($_GET['prestamo_id']) ? (int)$_GET['prestamo_id'] : 0;
     <?php include '../Modals/historialPagos.php'; ?>
     <?php include '../Modals/listaPrestamos.php'; ?>
     <?php include '../scripts.php'; ?>
-    <script src="../src/js/cobrarPrestamo.js"></script>
+    <script src="../src/js/cobrarPrestamo.js?v=<?= APP_VERSION ?>"></script>
 
 
 </body>

@@ -1,23 +1,6 @@
 <?php
 
-//print_r($_SESSION);
-
-// include the configs / constants for the database connection
-// require_once("config/db.php");
-// require_once("config/conexion.php");
-
-// load the login class
 require_once("config/classLogin.php");
-
-
-
-
-//$info = get_info();
-//$title = $info['data']['app_name'] . " | Login";
-
-
-
-
 
 // create a login object. when this object is created, it will do all login/logout stuff automatically
 // so this single line handles the entire login process. in consequence, you can simply ...

@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/auth.php';
 requerirSesionPagina();
-$ventana = "Apertura de Préstamos";
+$ventana = "Apertura de Préstamo";
 $tituloPagina = $ventana . " | CrediGest";
 ?>
 <!DOCTYPE html>
@@ -47,7 +47,6 @@ $tituloPagina = $ventana . " | CrediGest";
 
                         </div>
 
-                        <!-- Panel de renovación (solo visible al renovar un préstamo) -->
                         <div class="card border-primary shadow-sm mb-3 d-none" id="panelRenovacion">
                             <div class="card-header bg-primary text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                                 <span class="fw-semibold"><i class="fas fa-sync-alt me-2"></i>Renovando el préstamo <span id="renNumero">#</span></span>
@@ -83,7 +82,6 @@ $tituloPagina = $ventana . " | CrediGest";
                         </div>
 
                         <form id="formAperturaPrestamo" autocomplete="off">
-                            <!-- <input type="hidden" id="clientes_id" name="clientes_id" required> -->
 
                             <div class="row g-3">
                                 <!-- COLUMNA IZQUIERDA: DATOS DEL CLIENTE Y CONFIGURACIÓN DEL PRÉSTAMO -->
@@ -376,9 +374,7 @@ $tituloPagina = $ventana . " | CrediGest";
 
     ?>
 
-    <script src="../src/js/aperturaPrestamo.js?v=20261215"></script>
-
-
+    <script src="../src/js/aperturaPrestamo.js?v=<?= APP_VERSION ?>"></script>
 
 </body>
 

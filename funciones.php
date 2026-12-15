@@ -12,10 +12,6 @@ function validarCorreo(string $correo)
     return preg_match($regexCorreo, $correo);
 }
 
-/**
- * Devuelve false si algún parámetro está vacío.
- * Nota: el valor "0" SÍ se considera lleno (ej. estado = 0 / Inactivo).
- */
 function validarParametros(array $parametros)
 {
     foreach ($parametros as $dato) {
@@ -41,12 +37,6 @@ function deudaActivaCliente($clientes_id, $con)
     return $resultado;
 }
 
-
-/**
- * Mora que se cobra por cada período vencido de una cuota.
- * tipo_mora (campo prestamos.mora): 0 = sin mora, 1 = porcentual (% de la cuota), 2 = monto fijo (RD$).
- * Para préstamos antiguos sin tipo definido se mantiene la regla anterior: <= 10 es porcentaje, > 10 es monto fijo.
- */
 function calcularMoraUnitaria(int $tipoMora, float $valorMora, float $valorCuota): float
 {
     if ($valorMora <= 0) {
@@ -59,7 +49,6 @@ function calcularMoraUnitaria(int $tipoMora, float $valorMora, float $valorCuota
         return round($valorCuota * ($valorMora / 100), 2);
     }
     if ($tipoMora === 1) {
-        // Un porcentaje mayor a 100% no tiene sentido: se trata como monto fijo
         return round($valorMora, 2);
     }
     if ($tipoMora === 0) {
@@ -119,14 +108,6 @@ function actualizarMorasVencidas(DB $con, ?int $prestamo_id = null, ?string $fec
         }
     }
 }
-/**
- * Liquidación de un préstamo activo para renovarlo (lo que hace falta para saldarlo hoy).
- * - Capital pendiente completo.
- * - Interés, seguro y gasto de cierre de las cuotas ya vencidas (fecha de pago <= fecha de corte).
- * - Mora acumulada pendiente.
- * - Gasto de cierre financiado de las cuotas futuras (es un cargo ya generado al abrir el préstamo).
- * El interés y el seguro de las cuotas futuras NO se cobran: se perdonan al renovar.
- */
 function liquidacionPrestamo(DB $con, int $prestamo_id, ?string $fecha_corte = null): ?array
 {
     $fecha = $fecha_corte ?? date('Y-m-d');
@@ -167,7 +148,6 @@ function liquidacionPrestamo(DB $con, int $prestamo_id, ?string $fecha_corte = n
     return $r;
 }
 
-/** Crea (una sola vez) las columnas que enlazan un préstamo con el préstamo que renovó. */
 function asegurarColumnasRenovacion(DB $con): bool
 {
     $existentes = $con->select("
@@ -190,7 +170,6 @@ function asegurarColumnasRenovacion(DB $con): bool
     }
 }
 
-/** Estado con que se cierran las cuotas pendientes de un préstamo renovado. */
 function estadoCuotaRenovada(DB $con): string
 {
     $col = $con->select("

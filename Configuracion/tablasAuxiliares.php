@@ -7,9 +7,10 @@ $catalogos = [
     'tipos_documentos' => ['titulo' => 'Tipos de Documento', 'icono' => 'fa-id-card'],
     'formas_pago'      => ['titulo' => 'Métodos de Pago',    'icono' => 'fa-money-check-alt'],
 ];
-$catalogo = $_GET['catalogo'] ?? 'tipos_prestamos';
+$catalogo = $_GET['catalogo'] ?? '';
 if (!isset($catalogos[$catalogo])) {
-    $catalogo = 'tipos_prestamos';
+    header('Location: ' . BASE_URL . '/Configuracion/tablasAuxiliares.php?catalogo=tipos_prestamos');
+    exit;
 }
 $ventana = $catalogos[$catalogo]['titulo'];
 $tituloPagina = $ventana . " | CrediGest";
@@ -44,7 +45,6 @@ $puedeEditar = esAdministrador();
                     data-catalogo="<?= htmlspecialchars($catalogo, ENT_QUOTES, 'UTF-8') ?>"
                     data-puede-editar="<?= $puedeEditar ? '1' : '0' ?>">
 
-                    <!-- Selector de catálogo -->
                     <ul class="nav nav-pills mb-3 flex-nowrap overflow-auto pb-1 selector-catalogos">
                         <?php foreach ($catalogos as $clave => $info): ?>
                             <li class="nav-item">
@@ -56,7 +56,6 @@ $puedeEditar = esAdministrador();
                         <?php endforeach; ?>
                     </ul>
 
-                    <!-- Encabezado -->
                     <div class="encabezado-pagina d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
                             <h4 class="mb-0 fw-bold"><i class="fas <?= $catalogos[$catalogo]['icono'] ?> text-primary me-2"></i><?= $ventana ?></h4>
@@ -85,7 +84,6 @@ $puedeEditar = esAdministrador();
                         </div>
                     <?php endif; ?>
 
-                    <!-- Indicadores -->
                     <div class="row g-3 mb-3">
                         <div class="col-6 col-lg-3">
                             <div class="card shadow-sm border-0 border-start border-4 border-primary h-100">
@@ -121,7 +119,6 @@ $puedeEditar = esAdministrador();
                         </div>
                     </div>
 
-                    <!-- Filtros -->
                     <div class="card shadow-sm mb-3">
                         <div class="card-body">
                             <div class="row g-3 align-items-end">
@@ -157,7 +154,6 @@ $puedeEditar = esAdministrador();
                         </div>
                     </div>
 
-                    <!-- Tabla -->
                     <div class="card shadow-sm">
                         <div class="card-body">
                             <table class="table table-hover align-middle w-100 text-nowrap" id="tablaCatalogo">
@@ -171,7 +167,6 @@ $puedeEditar = esAdministrador();
         </div>
     </div>
 
-    <!-- MODAL: CREAR / EDITAR -->
     <div class="modal fade" id="modalCatalogo" tabindex="-1" aria-labelledby="tituloModalCatalogo" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
             <form class="modal-content" id="formCatalogo" autocomplete="off" novalidate>
@@ -206,7 +201,7 @@ $puedeEditar = esAdministrador();
     </div>
 
     <?php include("../scripts.php"); ?>
-    <script src="../src/js/tablasAuxiliares.js?v=20261215"></script>
+    <script src="../src/js/tablasAuxiliares.js?v=<?= APP_VERSION ?>"></script>
 </body>
 
 </html>

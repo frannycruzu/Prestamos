@@ -10,6 +10,6 @@
 
 <link rel="stylesheet" href="../src/css/all.min.css">
 
-<link rel="stylesheet" href="../src/css/navbar.css?v=20261214">
+<link rel="stylesheet" href="../src/css/navbar.css?v=<?= APP_VERSION ?>">
 
-<link rel="stylesheet" href="../src/css/general.css?v=20261214">
+<link rel="stylesheet" href="../src/css/general.css?v=<?= APP_VERSION ?>">

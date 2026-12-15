@@ -6,7 +6,7 @@ if (!esAdministrador()) {
     exit;
 }
 
-$ventana = "Usuarios";
+$ventana = "Usuarios y Accesos";
 $tituloPagina = $ventana . " | CrediGest";
 ?>
 <!DOCTYPE html>
@@ -32,7 +32,7 @@ $tituloPagina = $ventana . " | CrediGest";
                     <button type="button" class="btn btn-outline-secondary btn-sm me-3" id="btnToggleSidebar" aria-label="Mostrar u ocultar menú">
                         <i class="fas fa-bars"></i>
                     </button>
-                    <h5 class="mb-0 fw-semibold text-secondary" id="tituloModuloActual">Usuarios</h5>
+                    <h5 class="mb-0 fw-semibold text-secondary" id="tituloModuloActual"><?= $ventana ?></h5>
                 </div>
 
                 <div class="text-muted small d-none d-md-block text-nowrap">
@@ -122,7 +122,7 @@ $tituloPagina = $ventana . " | CrediGest";
     include("../scripts.php");
 
     ?>
-    <script src="../src/js/usuarios.js"></script>
+    <script src="../src/js/usuarios.js?v=<?= APP_VERSION ?>"></script>
 
 
 </body>

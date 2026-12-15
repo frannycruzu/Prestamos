@@ -1,6 +1,5 @@
     <?php require_once __DIR__ . '/config/app.php'; ?>
 
-    <!-- Fondo oscuro que cubre el contenido cuando el menú está abierto en móvil -->
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
     <nav id="sidebar" class="d-flex flex-column" aria-label="Menú principal">
@@ -14,7 +13,7 @@
             </button>
         </div>
 
-        <ul class="nav flex-column mb-auto pb-4">
+        <ul class="nav flex-column mb-auto pb-2">
             <!-- Dashboard -->
             <li class="nav-item mt-2">
                 <a href="<?= BASE_URL ?>/index.php" class="nav-link" data-vista="dashboard">
@@ -97,7 +96,7 @@
         </ul>
 
         <!-- Pie del Sidebar (Usuario en sesión) -->
-        <div class="p-3 border-top border-secondary d-flex align-items-center justify-content-between" style="background-color: #0f172a;">
+        <div class="sidebar-pie p-3 border-top border-secondary d-flex align-items-center justify-content-between" style="background-color: #0f172a;">
             <div class="small">
                 <div class="text-white fw-semibold text-truncate" id="lblUsuarioSesion" style="max-width: 170px;"><?= htmlspecialchars($_SESSION['nombre_completo'] ?? 'Usuario', ENT_QUOTES, 'UTF-8') ?></div>
                 <span class="text-success" style="font-size: 0.75rem;"><i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>En línea</span>
