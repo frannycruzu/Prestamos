@@ -1,10 +1,11 @@
 var tablaClienteSelect,
   clienteSeleccionado = null,
-  cuotasGeneradas = [];
+  cuotasGeneradas = [],
+  renovacion = null; // Datos del préstamo que se está renovando (modo renovación)
 
 $(document).ready(function () {
   // 1. Cargar Tipos de Préstamo
-  getTipoPrestamo().done(function (resultado) {
+  const cargaTipos = getTipoPrestamo().done(function (resultado) {
     let opciones = '<option value="" selected disabled>Seleccione...</option>';
     resultado.data.forEach(function (item) {
       opciones += `<option value="${escaparHtml(item.id_tipos_prestamos)}" data-dias="${escaparHtml(item.dias)}">${escaparHtml(item.nombre_tipo)}</option>`;
@@ -13,7 +14,7 @@ $(document).ready(function () {
   });
 
   // 2. Cargar Tipos de Amortización
-  getTipoAmortizacion().done(function (resultado) {
+  const cargaAmortizacion = getTipoAmortizacion().done(function (resultado) {
     let opciones = '<option value="" selected disabled>Seleccione...</option>';
     resultado.data.forEach(function (item) {
       opciones += `<option value="${escaparHtml(item.id_tipo_amortizacion)}">${escaparHtml(item.nombre_amortizacion)}</option>`;
@@ -22,13 +23,129 @@ $(document).ready(function () {
   });
 
   // 3. Cargar Tipos de Cuotas
-  getTipoCuota().done(function (resultado) {
+  const cargaCuotas = getTipoCuota().done(function (resultado) {
     let opciones = '<option value="" selected disabled>Seleccione...</option>';
     resultado.data.forEach(function (item) {
       opciones += `<option value="${escaparHtml(item.id_tipo_cuota)}" data-dias="${escaparHtml(item.dias)}">${escaparHtml(item.descripcion)}</option>`;
     });
     $("#tipos_cuotas_id").html(opciones);
   });
+
+  // Modo renovación: Prestamos/aperturaPrestamo.php?renovar=ID
+  const idRenovar = parseInt(new URLSearchParams(window.location.search).get("renovar"), 10);
+  if (idRenovar > 0) {
+    $.when(cargaTipos, cargaAmortizacion, cargaCuotas).always(function () {
+      iniciarRenovacion(idRenovar);
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// RENOVACIÓN DE PRÉSTAMOS
+// ---------------------------------------------------------------------------
+function saldoRenovacion() {
+  return renovacion ? Number(renovacion.liquidacion.total) || 0 : 0;
+}
+
+function iniciarRenovacion(id) {
+  $.getJSON("../ajax/Renovaciones.php", { accion: "liquidacion", id: id })
+    .done(function (r) {
+      if (!r.estatus) {
+        Swal.fire("No se puede renovar", r.mensaje || "El préstamo no está disponible.", "warning")
+          .then(() => (window.location.href = "renovaciones.php"));
+        return;
+      }
+      renovacion = r;
+      aplicarRenovacion();
+    })
+    .fail(function (xhr) {
+      if (xhr.status === 401) return;
+      Swal.fire("Error", "No se pudo cargar el préstamo a renovar.", "error");
+    });
+}
+
+// Llena el formulario con el cliente y las condiciones del préstamo anterior
+function aplicarRenovacion() {
+  const p = renovacion.prestamo;
+  const numero = escaparHtml(p.numero_prestamo || p.id_prestamos);
+  document.title = `Renovación #${p.numero_prestamo || p.id_prestamos} | CrediGest`;
+  $("#tituloApertura").html(`<i class="fas fa-sync-alt text-primary me-2"></i>Renovación del Préstamo #${numero}`);
+  $("#tituloModuloActual").text("Renovación de Préstamo");
+  $("#renNumero").text(`#${p.numero_prestamo || p.id_prestamos}`);
+  $("#panelRenovacion").removeClass("d-none");
+  $("#generarPrestamo").html('<i class="fas fa-sync-alt me-2"></i>Renovar Préstamo');
+
+  clienteSeleccionado = renovacion.cliente;
+  setIformacionCliente();
+
+  $("#tipos_prestamos_id").val(String(p.tipos_prestamos_id));
+  $("#tipos_amortizacion_id").val(String(p.tipos_amortizacion_id));
+  $("#tipos_cuotas_id").val(String(p.tipos_cuotas_id));
+  $("#tasa").val(p.tasa);
+  $("#plazos").val(p.plazos);
+  $("#gasto_cierre").val(Number(p.gasto_cierre) > 0 ? p.gasto_cierre : "");
+  $("#gasto_cierre_financiado").prop("checked", String(p.gasto_cierre_financiado) === "1");
+  $("#seguro").prop("checked", String(p.seguro) === "1");
+  $("#valor_seguro").val(String(p.seguro) === "1" ? p.valor_seguro : "").prop("disabled", String(p.seguro) !== "1");
+  const conMora = Number(p.mora) > 0;
+  $("#mora").prop("checked", conMora);
+  $("#tipo_mora").val(String(p.mora) === "2" ? "fija" : "porcentual").prop("disabled", !conMora);
+  $("#valor_mora").val(conMora ? p.valor_mora : "").prop("disabled", !conMora);
+  $("#incluye_sabado").prop("checked", String(p.incluye_sabado) === "1");
+  $("#incluye_domingo").prop("checked", String(p.incluye_domingo) === "1");
+  restablecerFechas();
+
+  $("#monto_adicional").val("");
+  mostrarLiquidacion();
+  limpiarPrestamo();
+}
+
+function mostrarLiquidacion() {
+  const l = renovacion.liquidacion;
+  $("#renCapital").text(formatearMoneda(l.capital));
+  $("#renInteres").text(formatearMoneda(l.interes));
+  $("#renMora").text(formatearMoneda(l.mora));
+  $("#renSeguro").text(formatearMoneda(l.seguro));
+  $("#renGasto").text(formatearMoneda(l.gasto_cierre));
+  $("#renAtraso").text(l.cuotas_vencidas).toggleClass("text-danger", Number(l.cuotas_vencidas) > 0);
+  $("#renTotal").text(formatearMoneda(l.total));
+  $("#monto").attr("min", saldoRenovacion().toFixed(2));
+  sincronizarMontoRenovacion();
+}
+
+// Monto del préstamo nuevo = saldo a renovar + dinero adicional
+function sincronizarMontoRenovacion() {
+  const adicional = Math.max(0, parseFloat($("#monto_adicional").val()) || 0);
+  $("#monto").val((Math.round((saldoRenovacion() + adicional) * 100) / 100).toFixed(2));
+}
+
+function bloquearClienteRenovacion() {
+  $("#txtBuscarCliente").prop("disabled", true);
+  $(".btnBuscarCliente").prop("disabled", true);
+}
+
+$("#monto_adicional").on("input", function () {
+  sincronizarMontoRenovacion();
+  if (cuotasGeneradas.length) limpiarPrestamo();
+});
+
+// Si se cambia el monto directamente, se actualiza el dinero adicional
+$("#monto").on("input", function () {
+  if (!renovacion) return;
+  const adicional = (parseFloat(this.value) || 0) - saldoRenovacion();
+  $("#monto_adicional").val(adicional > 0 ? adicional.toFixed(2) : "");
+});
+
+// La mora e interés vencido dependen de la fecha: se recalcula la liquidación
+$("#fecha_apertura").on("change", function () {
+  if (!renovacion || !this.value) return;
+  $.getJSON("../ajax/Renovaciones.php", { accion: "liquidacion", id: renovacion.prestamo.id_prestamos, fecha: this.value })
+    .done(function (r) {
+      if (!r.estatus) return;
+      renovacion.liquidacion = r.liquidacion;
+      mostrarLiquidacion();
+      if (cuotasGeneradas.length) limpiarPrestamo();
+    });
 });
 
 if ($("#tablaSeleccionClientes").length) {
@@ -225,8 +342,8 @@ function generarProyeccion() {
   // Trabajamos en centavos para que la suma de las cuotas cuadre exacto con el monto
   const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-  // Cálculo de desembolso neto
-  const desembolsoNeto = gastoFinanciado ? monto : r2(monto - gastoCierre);
+  // Cálculo de desembolso neto (en una renovación se descuenta lo que se salda del préstamo anterior)
+  const desembolsoNeto = r2((gastoFinanciado ? monto : monto - gastoCierre) - saldoRenovacion());
   const gastoBase = gastoFinanciado ? r2(gastoCierre / plazos) : 0;
 
   let saldoCapital = r2(monto);
@@ -398,14 +515,27 @@ $("#generarPrestamo").on("click", function (e) {
     desembolso: $("#desembolso").val(),
     cuotas: JSON.stringify(cuotasGeneradas),
   };
+  if (renovacion) payload.renovar_prestamo_id = renovacion.prestamo.id_prestamos;
+
+  const confirmacion = renovacion
+    ? {
+        title: "¿Confirmar renovación?",
+        html: `Se saldará el préstamo <strong>#${escaparHtml(renovacion.prestamo.numero_prestamo || renovacion.prestamo.id_prestamos)}</strong>
+          (${formatearMoneda(saldoRenovacion())}), se entregarán <strong>${formatearMoneda(payload.desembolso)}</strong> al cliente
+          y se generarán ${cuotasGeneradas.length} cuotas nuevas.`,
+        confirmButtonText: "Sí, renovar préstamo",
+      }
+    : {
+        title: "¿Confirmar apertura de préstamo?",
+        text: `Se desembolsarán ${formatearMoneda(payload.desembolso)} y se generarán ${cuotasGeneradas.length} cuotas.`,
+        confirmButtonText: "Sí, generar préstamo",
+      };
 
   Swal.fire({
-    title: "¿Confirmar apertura de préstamo?",
-    text: `Se desembolsarán ${formatearMoneda(payload.desembolso)} y se generarán ${cuotasGeneradas.length} cuotas.`,
+    ...confirmacion,
     icon: "question",
     showCancelButton: true,
     confirmButtonColor: "#198754",
-    confirmButtonText: "Sí, generar préstamo",
     cancelButtonText: "Cancelar",
   }).then((result) => {
     if (result.isConfirmed) {
@@ -421,11 +551,14 @@ $("#generarPrestamo").on("click", function (e) {
           if (datos.status == "ok") {
             Swal.fire({
               icon: "success",
-              title: "¡Préstamo Generado!",
+              title: renovacion ? "¡Préstamo Renovado!" : "¡Préstamo Generado!",
               text: datos.message,
             }).then(() => {
-              // Limpiar formulario o redirigir a cartera/recibo de desembolso
-              location.reload();
+              if (renovacion) {
+                window.location.href = "renovaciones.php";
+              } else {
+                location.reload();
+              }
             });
           } else {
             Swal.fire("No se pudo procesar", datos.message, "error");
@@ -525,6 +658,7 @@ function limpiarPrestamo() {
 
   $("#btnCalcularTabla").prop("disabled", false);
   $(".btnBuscarCliente").prop("disabled", false);
+  if (renovacion) bloquearClienteRenovacion();
 
   const fila =
     '<tr> <td colspan="8" class="text-center text-muted py-4"> Presione <strong>Calcular Tabla de Cuotas</strong> para visualizar el calendario. </td> </tr>';
@@ -551,6 +685,11 @@ function restablecerFechas() {
 }
 
 function limpiarFormulario() {
+  // En una renovación, "limpiar" vuelve a las condiciones del préstamo anterior
+  if (renovacion) {
+    iniciarRenovacion(renovacion.prestamo.id_prestamos);
+    return;
+  }
   clienteSeleccionado = null;
 
   $("#formAperturaPrestamo")[0].reset();
@@ -678,6 +817,23 @@ function validarFormularioProyeccion() {
       marcarError(
         "#valor_mora",
         "Indique un valor de mora mayor a 0 o desactive la mora.",
+      );
+    }
+  }
+
+  // Renovación: el monto debe cubrir lo que se salda del préstamo anterior
+  if (renovacion && !isNaN(monto) && monto + 0.005 < saldoRenovacion()) {
+    marcarError(
+      "#monto",
+      `En una renovación el monto debe ser al menos el saldo a renovar (${formatearMoneda(saldoRenovacion())}).`,
+    );
+  }
+  if (renovacion && !isNaN(monto)) {
+    const neto = (financiado ? monto : monto - gastoCierre) - saldoRenovacion();
+    if (neto < -0.005) {
+      marcarError(
+        "#gasto_cierre",
+        "El monto no alcanza para saldar el préstamo anterior y descontar el gasto de cierre. Financie el gasto de cierre o agregue dinero adicional.",
       );
     }
   }

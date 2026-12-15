@@ -236,9 +236,37 @@ if (isset($_POST['guardarPrestamo'])) {
             exit;
         }
 
+        // Renovación: el préstamo nuevo salda el préstamo activo indicado
+        $renovarId = (int) ($_POST['renovar_prestamo_id'] ?? 0);
+        $liquidacion = null;
+        $capitalLiberado = 0.0;
+        if ($renovarId > 0) {
+            $liquidacion = liquidacionPrestamo($con, $renovarId, $_POST['fecha_apertura']);
+            if (!$liquidacion) {
+                echo json_encode(['status' => 'error', 'message' => 'El préstamo a renovar no existe o ya no está activo.']);
+                exit;
+            }
+            if ((int) $liquidacion['prestamo']['clientes_id'] !== $clientes_id) {
+                echo json_encode(['status' => 'error', 'message' => 'El préstamo a renovar pertenece a otro cliente.']);
+                exit;
+            }
+            if ($monto + 0.005 < $liquidacion['total']) {
+                echo json_encode(['status' => 'error', 'message' => 'El monto del nuevo préstamo debe cubrir al menos el saldo a renovar (RD$ ' . number_format($liquidacion['total'], 2) . ').']);
+                exit;
+            }
+            // Lo que el cliente recibe en mano: el monto (menos el gasto de cierre si no se financia) menos lo que se salda
+            $netoPrestamo = (int) ($_POST['gasto_cierre_financiado'] ?? 0) === 1 ? $monto : $monto - (float) ($_POST['gasto_cierre'] ?? 0);
+            $_POST['desembolso'] = round($netoPrestamo - $liquidacion['total'], 2);
+            if ($_POST['desembolso'] < 0) {
+                echo json_encode(['status' => 'error', 'message' => 'El monto no alcanza para saldar el préstamo anterior y cubrir el gasto de cierre. Aumente el monto o financie el gasto de cierre.']);
+                exit;
+            }
+            // El capital del préstamo viejo deja de contar como deuda al renovarlo
+            $capitalLiberado = (float) $liquidacion['prestamo']['capital_pendiente'];
+            asegurarColumnasRenovacion($con);
+        }
+
         // 1. Validar límite de crédito disponible usando tu método select()
-
-
         $credito = deudaActivaCliente($clientes_id, $con);
 
         if (empty($credito) || $credito[0]['limite_credito'] === null) {
@@ -246,7 +274,7 @@ if (isset($_POST['guardarPrestamo'])) {
             exit;
         }
 
-        $disponible = (float) $credito[0]['limite_credito'] - (float) $credito[0]['deuda_activa'];
+        $disponible = (float) $credito[0]['limite_credito'] - (float) $credito[0]['deuda_activa'] + $capitalLiberado;
         if ($monto > $disponible) {
             echo json_encode([
                 'status' => 'error',
@@ -328,14 +356,43 @@ if (isset($_POST['guardarPrestamo'])) {
             }
         }
 
-        // 4. Confirmar toda la operación
+        // 4. Si es una renovación: enlazar y cerrar el préstamo anterior
+        if ($liquidacion) {
+            $tieneEnlace = $con->select("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'prestamos' AND COLUMN_NAME = 'prestamo_renovado_id'");
+            if ($tieneEnlace) {
+                $con->update(
+                    "UPDATE prestamos SET prestamo_renovado_id = ?, monto_renovado = ? WHERE id_prestamos = ?",
+                    "idi",
+                    [$renovarId, $liquidacion['total'], $idPrestamo]
+                );
+            }
+            $cerrado = $con->update(
+                "UPDATE prestamos SET estado = 2, capital_pendiente = 0, usuario_modificacion_id = ? WHERE id_prestamos = ? AND estado = 1",
+                "ii",
+                [$id_usuario, $renovarId]
+            );
+            if ($cerrado <= 0) {
+                throw new Exception('El préstamo a renovar cambió mientras se procesaba. Intente de nuevo.');
+            }
+            $con->update(
+                "UPDATE prestamos_cuotas SET balance = 0, estado = ? WHERE prestamos_id = ? AND balance > 0",
+                "si",
+                [estadoCuotaRenovada($con), $renovarId]
+            );
+        }
+
+        // 5. Confirmar toda la operación
         $con->commit();
 
         //$con->rollback();
         echo json_encode([
             'status' => 'ok',
             'id_prestamo' => $idPrestamo,
-            'message' => "Préstamo registrado correctamente con " . count($cuotas) . " cuotas."
+            'renovado' => $liquidacion ? $renovarId : null,
+            'desembolso' => round((float) $_POST['desembolso'], 2),
+            'message' => $liquidacion
+                ? "Renovación registrada: se saldó el préstamo anterior (RD$ " . number_format($liquidacion['total'], 2) . ") y se generaron " . count($cuotas) . " cuotas."
+                : "Préstamo registrado correctamente con " . count($cuotas) . " cuotas."
         ]);
     } catch (Throwable $e) {
         $con->rollback();

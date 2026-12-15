@@ -299,7 +299,7 @@ $es_admin       = ($rol_usuario === 'Administrador');
 
     <script src="src/js/funciones.js?v=20261215"></script>
 
-    <script src="src/js/sidebar.js?v=20261215"></script>
+    <script src="src/js/sidebar.js?v=20261215b"></script>
 
     <script src="src/js/inicio.js?v=20261214"></script>
 

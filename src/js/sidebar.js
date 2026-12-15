@@ -70,6 +70,12 @@ $(function () {
     }
   });
 
+  // Al renovar se usa la pantalla de Apertura, pero en el menú se marca "Renovaciones"
+  if (parametrosActuales.has("renovar")) {
+    $sidebar.find(".nav-link.active").removeClass("active");
+    $sidebar.find('[data-vista="prestamos-renovaciones"]').addClass("active");
+  }
+
   // Fecha actual en la barra superior
   const $fecha = $("#fechaActual");
   if ($fecha.length) {
