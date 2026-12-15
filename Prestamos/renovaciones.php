@@ -37,7 +37,6 @@ $tituloPagina = $ventana . " | CrediGest";
                         </div>
                     </div>
 
-                    <!-- Indicadores -->
                     <div class="row g-3 mb-3">
                         <div class="col-6 col-lg-3">
                             <div class="card shadow-sm border-0 border-start border-4 border-primary h-100">
@@ -87,7 +86,6 @@ $tituloPagina = $ventana . " | CrediGest";
                     </ul>
 
                     <div class="tab-content">
-                        <!-- PRÉSTAMOS ACTIVOS -->
                         <div class="tab-pane fade show active" id="tabElegibles" role="tabpanel">
                             <div class="card shadow-sm mb-3">
                                 <div class="card-body">
@@ -145,7 +143,6 @@ $tituloPagina = $ventana . " | CrediGest";
                             </div>
                         </div>
 
-                        <!-- HISTORIAL -->
                         <div class="tab-pane fade" id="tabHistorial" role="tabpanel">
                             <div class="card shadow-sm">
                                 <div class="card-body">
@@ -173,7 +170,6 @@ $tituloPagina = $ventana . " | CrediGest";
         </div>
     </div>
 
-    <!-- MODAL: LIQUIDACIÓN -->
     <div class="modal fade" id="modalLiquidacion" tabindex="-1" aria-labelledby="tituloLiquidacion" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
             <div class="modal-content">
@@ -191,7 +187,7 @@ $tituloPagina = $ventana . " | CrediGest";
     </div>
 
     <?php include("../scripts.php"); ?>
-    <script src="../src/js/renovaciones.js?v=20261215"></script>
+    <script src="../src/js/renovaciones.js?v=<?= APP_VERSION ?>"></script>
 </body>
 
 </html>

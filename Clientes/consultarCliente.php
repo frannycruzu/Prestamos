@@ -156,7 +156,7 @@ $tituloPagina = $ventana . " | CrediGest";
     <?php include("../scripts.php"); ?>
     <?php include("../Modals/detalleCliente.php"); ?>
 
-    <script src="../src/js/consultarClientes.js"></script>
+    <script src="../src/js/consultarClientes.js?v=<?= APP_VERSION ?>"></script>
 </body>
 
 </html>

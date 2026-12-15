@@ -1,6 +1,5 @@
 <?php
 
-// Carga el .env y la constante BASE_URL
 require_once __DIR__ . '/app.php';
 
 /**
@@ -81,7 +80,6 @@ class Login
             $result_row = $stmt->fetch();
 
             if ($result_row) {
-                // Verifica que el usuario esté activo (estado = 1)
                 if ((int) $result_row->estado === 1) {
 
                     // Verifica la contraseña contra el hash generado con password_hash(..., PASSWORD_DEFAULT)

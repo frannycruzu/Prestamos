@@ -147,7 +147,7 @@ $tituloPagina = $ventana . " | CrediGest";
 
     <!-- Scripts de la sección -->
     <?php include("../scripts.php"); ?>
-    <script src="../src/js/consultarPrestamos.js"></script>
+    <script src="../src/js/consultarPrestamos.js?v=<?= APP_VERSION ?>"></script>
 
 </body>
 </html>

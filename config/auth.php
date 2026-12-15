@@ -1,7 +1,4 @@
 <?php
-/**
- * Control de sesión compartido por páginas y endpoints AJAX.
- */
 require_once __DIR__ . '/app.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -18,7 +15,6 @@ function esAdministrador(): bool
     return ($_SESSION['rol'] ?? '') === 'Administrador';
 }
 
-/** Para páginas: si no hay sesión, redirige al login. */
 function requerirSesionPagina(): void
 {
     if (!usuarioAutenticado()) {
@@ -27,7 +23,6 @@ function requerirSesionPagina(): void
     }
 }
 
-/** Para endpoints AJAX: si no hay sesión, responde 401 en JSON. */
 function requerirSesionAjax(): void
 {
     if (!usuarioAutenticado()) {
@@ -38,7 +33,6 @@ function requerirSesionAjax(): void
     }
 }
 
-/** Para endpoints AJAX que solo puede usar un Administrador. */
 function requerirAdminAjax(): void
 {
     requerirSesionAjax();

@@ -1,8 +1,4 @@
 <?php
-/**
- * Renovaciones: préstamos activos que se pueden renovar, liquidación de cada uno
- * e historial de renovaciones hechas.
- */
 require_once __DIR__ . '/../config/auth.php';
 requerirSesionAjax();
 require_once __DIR__ . '/../config/conexion.php';
@@ -23,7 +19,6 @@ try {
     $hoy = date('Y-m-d');
 
     switch ($accion) {
-        // Préstamos activos con su avance, atraso y saldo para renovar
         case 'elegibles':
             actualizarMorasVencidas($con, null, $hoy);
             $filas = $con->execute("
@@ -61,7 +56,6 @@ try {
             ", 'ss', [$hoy, $hoy]);
             responderRenovacion(['estatus' => 1, 'data' => $filas]);
 
-        // Préstamos renovados y el préstamo nuevo que los sustituyó
         case 'historial':
             $tieneEnlace = $con->execute("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'prestamos' AND COLUMN_NAME = 'prestamo_renovado_id'");
             if (!$tieneEnlace) {
@@ -81,7 +75,6 @@ try {
             ");
             responderRenovacion(['estatus' => 1, 'data' => $filas]);
 
-        // Liquidación detallada + datos para llenar el formulario de renovación
         case 'liquidacion':
             $id = (int) ($_GET['id'] ?? 0);
             $fecha = (string) ($_GET['fecha'] ?? $hoy);
@@ -105,7 +98,6 @@ try {
                 responderRenovacion(['estatus' => 0, 'mensaje' => 'No se encontró el cliente del préstamo.']);
             }
             $cliente = $cliente[0];
-            // Para la renovación, el capital del préstamo que se salda vuelve a estar disponible
             $cliente['limite_disponible'] = $cliente['limite_credito'] === null ? null
                 : round((float) $cliente['limite_credito'] - (float) $cliente['capital_adeudado'] + (float) $p['capital_pendiente'], 2);
 

@@ -89,7 +89,15 @@ $(document).ready(function () {
 
   function renderizarGraficosAdmin(adminData) {
     if (typeof Chart === "undefined") return;
-    const flujo = adminData.flujo_mensual || [];
+    const porMes = {};
+    (adminData.flujo_mensual || []).forEach((item) => (porMes[item.mes] = item));
+    const hoy = new Date();
+    const flujo = [];
+    for (let i = 5; i >= 0; i--) {
+      const f = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+      const clave = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}`;
+      flujo.push(porMes[clave] || { mes: clave, total_desembolso: 0, total_cobro: 0 });
+    }
 
     // Gráfico de Barras: Desembolsos vs Cobros
     new Chart(document.getElementById("graficoFlujoMensual"), {
@@ -114,7 +122,12 @@ $(document).ready(function () {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        scales: { y: { beginAtZero: true } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: (v) => "RD$ " + Number(v).toLocaleString("en-US") },
+          },
+        },
         plugins: {
           legend: { position: "bottom" },
           tooltip: {

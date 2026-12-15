@@ -1,4 +1,3 @@
-// Mantenimiento de Tablas Auxiliares (Tipos de Préstamo, Tipos de Documento, Métodos de Pago)
 $(function () {
   const $vista = $("#vistaCatalogo");
   const catalogo = $vista.data("catalogo");
@@ -13,9 +12,6 @@ $(function () {
 
   const modal = new bootstrap.Modal(document.getElementById("modalCatalogo"));
 
-  // ---------------------------------------------------------------------
-  // Comunicación con el servidor
-  // ---------------------------------------------------------------------
   function peticion(accion, datos = {}, metodo = "POST") {
     return $.ajax({
       url: URL_AJAX,
@@ -26,7 +22,7 @@ $(function () {
   }
 
   function mensajeError(xhr, porDefecto) {
-    if (xhr && xhr.status === 401) return null; // el aviso de sesión lo maneja funciones.js
+    if (xhr && xhr.status === 401) return null;
     return (xhr && xhr.responseJSON && xhr.responseJSON.mensaje) || porDefecto;
   }
 
@@ -42,9 +38,6 @@ $(function () {
     });
   }
 
-  // ---------------------------------------------------------------------
-  // Construcción de la tabla según las columnas reales del catálogo
-  // ---------------------------------------------------------------------
   function camposVisiblesEnTabla() {
     return esquema.campos.filter((c) => c.tipo !== "texto_largo");
   }
@@ -192,7 +185,6 @@ $(function () {
       },
     });
 
-    // Filtros propios (estado y uso), solo para esta tabla
     $.fn.dataTable.ext.search.push(function (settings, _data, _index, fila) {
       const nodo = new $.fn.dataTable.Api(settings).table().node();
       if (!nodo || nodo.id !== "tablaCatalogo") return true;
@@ -228,9 +220,6 @@ $(function () {
       });
   }
 
-  // ---------------------------------------------------------------------
-  // Formulario de crear / editar
-  // ---------------------------------------------------------------------
   function construirCamposExtra() {
     const $contenedor = $("#camposExtraCatalogo").empty();
     esquema.campos.forEach(function (campo) {
@@ -365,7 +354,6 @@ $(function () {
     modal.show();
   }
 
-  // Avisar si se cierra el formulario con cambios sin guardar
   document.getElementById("modalCatalogo").addEventListener("hide.bs.modal", function (e) {
     if (guardando || this.dataset.confirmado === "1") {
       this.dataset.confirmado = "";
@@ -426,9 +414,6 @@ $(function () {
       });
   });
 
-  // ---------------------------------------------------------------------
-  // Acciones de la tabla
-  // ---------------------------------------------------------------------
   function registroPorId(id) {
     return registros.find((r) => String(r.id_registro) === String(id));
   }
@@ -440,7 +425,6 @@ $(function () {
     if (r) abrirFormulario(r);
   });
 
-  // Doble clic en la fila también abre la edición
   $("#tablaCatalogo").on("dblclick", "tbody tr", function () {
     if (!puedeEditar) return;
     const fila = tabla.row(this).data();
@@ -507,9 +491,6 @@ $(function () {
     });
   });
 
-  // ---------------------------------------------------------------------
-  // Filtros
-  // ---------------------------------------------------------------------
   let temporizador;
   $("#filtroCatalogo").on("input", function () {
     clearTimeout(temporizador);
@@ -522,9 +503,6 @@ $(function () {
     tabla.search("").draw();
   });
 
-  // ---------------------------------------------------------------------
-  // Exportar e imprimir (lo que se ve filtrado en pantalla)
-  // ---------------------------------------------------------------------
   function datosExportables() {
     const columnas = [{ t: "Código", v: (r) => r.id_registro }, { t: esquema.etiqueta, v: (r) => r.nombre_registro }];
     esquema.campos.forEach((c) => columnas.push({ t: c.etiqueta, v: (r) => r[c.nombre] ?? "" }));
@@ -578,7 +556,6 @@ $(function () {
     ventana.print();
   });
 
-  // Atajo: "N" abre un registro nuevo (si no se está escribiendo en un campo)
   $(document).on("keydown", function (e) {
     if (!puedeEditar || e.ctrlKey || e.metaKey || e.altKey) return;
     if ($(e.target).is("input, textarea, select") || $(".modal.show").length) return;
@@ -588,9 +565,6 @@ $(function () {
     }
   });
 
-  // ---------------------------------------------------------------------
-  // Inicio
-  // ---------------------------------------------------------------------
   peticion("esquema", {}, "GET")
     .done(function (r) {
       if (!r.estatus) {

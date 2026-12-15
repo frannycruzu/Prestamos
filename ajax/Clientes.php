@@ -78,7 +78,6 @@ function validarPersonaGarante($persona, $clientProfile)
 
     $documento = (string) $persona['numero_documento'];
     $tipoDocumento = (int) $persona['tipos_documentos_id'];
-    // Cédula (id 1): 11 dígitos. Pasaporte y cualquier otro tipo agregado en Tablas Auxiliares: alfanumérico de 1 a 13
     $documentoValido = $tipoDocumento === 1
         ? ctype_digit($documento) && strlen($documento) === 11
         : ($tipoDocumento > 1 && preg_match('/^[a-zA-Z0-9]{1,13}$/', $documento) === 1);
@@ -176,7 +175,6 @@ function documentoEnUso($con, $documento, $idExcluir = 0)
     return !empty($registros);
 }
 
-// Tipos de documento activos; si un cliente usa uno desactivado, se agrega para no perder su valor al editar
 function documentosActivos($con)
 {
     $tieneEstado = $con->select("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tipos_documentos' AND COLUMN_NAME = 'estado'");
@@ -505,8 +503,6 @@ if (isset($_GET['getClientes'])) {
 
     $inner = "";
 
-
-
     if ($estado != "") {
         $parametros_sql[] = $estado;
         $param_type .= "i";
@@ -534,7 +530,6 @@ if (isset($_GET['getClientes'])) {
     if ($garante === '0') {
         $where .= "and t1.limite_credito IS NOT NULL ";
     } else if ($garante === '1') {
-        // Solo personas que figuran como garantes de algún cliente (sin repetirlas)
         $where .= "and EXISTS (SELECT 1 FROM clientes_garantes t4 WHERE t4.id_garante = t1.id_cliente) ";
     }
 

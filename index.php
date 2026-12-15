@@ -2,7 +2,7 @@
 require_once __DIR__ . '/config/auth.php';
 requerirSesionPagina();
 
-$ventana = "Inicio";
+$ventana = "Resumen General";
 $tituloPagina = $ventana . " | CrediGest";
 
 $nombre_usuario = $_SESSION['nombre_completo'] ?? 'Usuario';
@@ -25,9 +25,9 @@ $es_admin       = ($rol_usuario === 'Administrador');
 
     <link rel="stylesheet" href="src/css/all.min.css">
 
-    <link rel="stylesheet" href="src/css/navbar.css?v=20261214">
+    <link rel="stylesheet" href="src/css/navbar.css?v=<?= APP_VERSION ?>">
 
-    <link rel="stylesheet" href="src/css/general.css?v=20261214">
+    <link rel="stylesheet" href="src/css/general.css?v=<?= APP_VERSION ?>">
 </head>
 
 <body>
@@ -90,13 +90,13 @@ $es_admin       = ($rol_usuario === 'Administrador');
                                 <div class="col-sm-6 col-xl-3">
                                     <div class="card border-0 shadow-sm border-start border-primary border-4 h-100">
                                         <div class="card-body py-3">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <div>
-                                                    <span class="text-muted small fw-semibold text-uppercase">Cartera Activa</span>
+                                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                                <div class="kpi-texto">
+                                                    <span class="text-muted small fw-semibold text-uppercase kpi-titulo">Cartera Activa</span>
                                                     <h4 class="fw-bold text-primary mb-0 mt-1" id="kpi_cartera_activa">RD$ 0.00</h4>
                                                     <small class="text-muted" id="kpi_prestamos_activos">0 préstamos activos</small>
                                                 </div>
-                                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3">
+                                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle kpi-icono">
                                                     <i class="fa-solid fa-sack-dollar fa-lg"></i>
                                                 </div>
                                             </div>
@@ -109,13 +109,13 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             <div class="<?= $es_admin ? 'col-sm-6 col-xl-3' : 'col-sm-6 col-lg-4' ?>">
                                 <div class="card border-0 shadow-sm border-start border-success border-4 h-100">
                                     <div class="card-body py-3">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <span class="text-muted small fw-semibold text-uppercase">Recaudado Hoy</span>
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <div class="kpi-texto">
+                                                <span class="text-muted small fw-semibold text-uppercase kpi-titulo">Recaudado Hoy</span>
                                                 <h4 class="fw-bold text-success mb-0 mt-1" id="kpi_recaudado_hoy">RD$ 0.00</h4>
                                                 <small class="text-muted" id="kpi_recibos_hoy">0 recibos emitidos</small>
                                             </div>
-                                            <div class="bg-success bg-opacity-10 text-success rounded-circle p-3">
+                                            <div class="bg-success bg-opacity-10 text-success rounded-circle kpi-icono">
                                                 <i class="fa-solid fa-money-bill-trend-up fa-lg"></i>
                                             </div>
                                         </div>
@@ -127,13 +127,13 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             <div class="<?= $es_admin ? 'col-sm-6 col-xl-3' : 'col-sm-6 col-lg-4' ?>">
                                 <div class="card border-0 shadow-sm border-start border-warning border-4 h-100">
                                     <div class="card-body py-3">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <span class="text-muted small fw-semibold text-uppercase">Cobros de Hoy</span>
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <div class="kpi-texto">
+                                                <span class="text-muted small fw-semibold text-uppercase kpi-titulo">Cobros de Hoy</span>
                                                 <h4 class="fw-bold text-dark mb-0 mt-1" id="kpi_proyectado_hoy">RD$ 0.00</h4>
                                                 <small class="text-muted" id="kpi_cuotas_hoy">0 cuotas programadas</small>
                                             </div>
-                                            <div class="bg-warning bg-opacity-10 text-warning rounded-circle p-3">
+                                            <div class="bg-warning bg-opacity-10 text-warning rounded-circle kpi-icono">
                                                 <i class="fa-solid fa-calendar-day fa-lg"></i>
                                             </div>
                                         </div>
@@ -145,13 +145,13 @@ $es_admin       = ($rol_usuario === 'Administrador');
                             <div class="<?= $es_admin ? 'col-sm-6 col-xl-3' : 'col-sm-6 col-lg-4' ?>">
                                 <div class="card border-0 shadow-sm border-start border-danger border-4 h-100">
                                     <div class="card-body py-3">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <span class="text-muted small fw-semibold text-uppercase">Monto Vencido (Mora)</span>
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <div class="kpi-texto">
+                                                <span class="text-muted small fw-semibold text-uppercase kpi-titulo" title="Monto vencido, incluye mora">Monto Vencido</span>
                                                 <h4 class="fw-bold text-danger mb-0 mt-1" id="kpi_monto_vencido">RD$ 0.00</h4>
                                                 <small class="text-muted" id="kpi_cuotas_vencidas">0 cuotas en atraso</small>
                                             </div>
-                                            <div class="bg-danger bg-opacity-10 text-danger rounded-circle p-3">
+                                            <div class="bg-danger bg-opacity-10 text-danger rounded-circle kpi-icono">
                                                 <i class="fa-solid fa-triangle-exclamation fa-lg"></i>
                                             </div>
                                         </div>
@@ -297,11 +297,11 @@ $es_admin       = ($rol_usuario === 'Administrador');
 
     <script src="src/js/chart.umd.min.js"></script>
 
-    <script src="src/js/funciones.js?v=20261215"></script>
+    <script src="src/js/funciones.js?v=<?= APP_VERSION ?>"></script>
 
-    <script src="src/js/sidebar.js?v=20261215b"></script>
+    <script src="src/js/sidebar.js?v=<?= APP_VERSION ?>"></script>
 
-    <script src="src/js/inicio.js?v=20261214"></script>
+    <script src="src/js/inicio.js?v=<?= APP_VERSION ?>"></script>
 
 
 </body>

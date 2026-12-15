@@ -17,7 +17,6 @@ if (isset($_POST["registarUsuario"])) {
     $estado  = (string)($parametros["estado"] ?? '');
     $pass    = $_POST["password"] ?? '';
 
-    // El id solo es obligatorio al editar; el estado puede ser "0" (Inactivo)
     if (!validarParametros([$nombre, $usuario, $rol, $correo, $estado]) || ($accion === "editar" && $id <= 0)) {
         echo json_encode(array("estatus" => 0, "mensaje" => 'Campos sin llenar'));
         exit;
@@ -41,7 +40,6 @@ if (isset($_POST["registarUsuario"])) {
     $id_usuario_sesion = (int)$_SESSION['id_usuario'];
     $con = new DB();
 
-    // Evita usuarios o correos duplicados
     $duplicado = $con->select(
         "SELECT id_usuario FROM usuarios WHERE (usuario = ? OR correo = ?) AND id_usuario <> ? LIMIT 1",
         "ssi",
@@ -52,7 +50,6 @@ if (isset($_POST["registarUsuario"])) {
         exit;
     }
 
-    // Un administrador no puede desactivarse ni quitarse el rol a sí mismo
     if ($accion === "editar" && $id === $id_usuario_sesion && ($estado !== '1' || $rol !== 'Administrador')) {
         echo json_encode(array("estatus" => 0, "mensaje" => 'No puede desactivar ni cambiar el rol de su propio usuario'));
         exit;
@@ -67,7 +64,6 @@ if (isset($_POST["registarUsuario"])) {
         } else {
             $sql = "UPDATE usuarios SET nombre_completo=?,usuario=?,correo=?,rol=?,estado=?,usuario_modificacion_id=? WHERE id_usuario=?";
             $con->update($sql, "ssssiii", [$nombre, $usuario, $correo, $rol, (int)$estado, $id_usuario_sesion, $id]);
-            // UPDATE devuelve 0 filas si no hubo cambios: se considera correcto
             $resultado = 1;
         }
     } catch (Throwable $e) {

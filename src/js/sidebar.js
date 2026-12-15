@@ -1,4 +1,3 @@
-// Comportamiento del menú lateral y de la barra superior (común a todas las páginas)
 $(function () {
   const $sidebar = $("#sidebar");
   const $backdrop = $("#sidebarBackdrop");
@@ -16,13 +15,11 @@ $(function () {
     $("body").removeClass("sidebar-abierto");
   }
 
-  // Botón hamburguesa: en escritorio oculta/muestra la columna; en móvil abre el panel
   $("#btnToggleSidebar").on("click", function () {
     if (esMovil()) {
       $sidebar.hasClass("abierto") ? cerrarMovil() : abrirMovil();
     } else {
       $sidebar.toggleClass("oculto");
-      // Recalcula el ancho de las tablas visibles al terminar la animación
       setTimeout(ajustarTablas, 320);
     }
   });
@@ -34,7 +31,6 @@ $(function () {
     if (e.key === "Escape" && $sidebar.hasClass("abierto")) cerrarMovil();
   });
 
-  // Al pasar de móvil a escritorio se limpia el estado del panel flotante
   $(window).on("resize", function () {
     if (!esMovil()) cerrarMovil();
     clearTimeout(window.__timerAjusteTablas);
@@ -47,8 +43,6 @@ $(function () {
     }
   }
 
-  // Marca como activa la opción del menú que corresponde a la página actual
-  // Si el enlace lleva parámetros (?catalogo=...), también deben coincidir.
   const rutaActual = window.location.pathname.replace(/\/+$/, "").toLowerCase();
   const parametrosActuales = new URLSearchParams(window.location.search);
   $sidebar.find(".nav-link[href]").each(function () {
@@ -62,7 +56,6 @@ $(function () {
     });
     if (!coincide) return;
     $(this).addClass("active");
-    // Abre el submenú que contiene la opción activa
     const $submenu = $(this).closest(".collapse");
     if ($submenu.length) {
       $submenu.addClass("show");
@@ -70,13 +63,26 @@ $(function () {
     }
   });
 
-  // Al renovar se usa la pantalla de Apertura, pero en el menú se marca "Renovaciones"
   if (parametrosActuales.has("renovar")) {
     $sidebar.find(".nav-link.active").removeClass("active");
     $sidebar.find('[data-vista="prestamos-renovaciones"]').addClass("active");
   }
 
-  // Fecha actual en la barra superior
+  const $listaMenu = $sidebar.find(".nav").first();
+  const posicionGuardada = parseInt(sessionStorage.getItem("posicionMenu"), 10);
+  if (posicionGuardada > 0) $listaMenu.scrollTop(posicionGuardada);
+  const enlaceActivo = $sidebar.find(".nav-link.active").get(0);
+  if (enlaceActivo && $listaMenu.length) {
+    const caja = $listaMenu.get(0).getBoundingClientRect();
+    const item = enlaceActivo.getBoundingClientRect();
+    if (item.top < caja.top || item.bottom > caja.bottom) {
+      enlaceActivo.scrollIntoView({ block: "center" });
+    }
+  }
+  $(window).on("pagehide", function () {
+    sessionStorage.setItem("posicionMenu", String($listaMenu.scrollTop() || 0));
+  });
+
   const $fecha = $("#fechaActual");
   if ($fecha.length) {
     const texto = new Date().toLocaleDateString("es-DO", {

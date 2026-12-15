@@ -241,13 +241,6 @@ $("#modalDetalleCliente").on("show.bs.modal", function (e) {
       : fecha;
   };
 
-  // const formatearMoneda = (valor) =>
-  //   "RD$ " +
-  //   Number(valor || 0).toLocaleString("es-DO", {
-  //     minimumFractionDigits: 2,
-  //     maximumFractionDigits: 2,
-  //   });
-
 
   const agregarDato = (contenedor, etiqueta, valor) => {
     const columna = $("<div>", { class: "col-md-6" });

@@ -1,7 +1,7 @@
 var tablaClienteSelect,
   clienteSeleccionado = null,
   cuotasGeneradas = [],
-  renovacion = null; // Datos del préstamo que se está renovando (modo renovación)
+  renovacion = null;
 
 $(document).ready(function () {
   // 1. Cargar Tipos de Préstamo
@@ -31,7 +31,6 @@ $(document).ready(function () {
     $("#tipos_cuotas_id").html(opciones);
   });
 
-  // Modo renovación: Prestamos/aperturaPrestamo.php?renovar=ID
   const idRenovar = parseInt(new URLSearchParams(window.location.search).get("renovar"), 10);
   if (idRenovar > 0) {
     $.when(cargaTipos, cargaAmortizacion, cargaCuotas).always(function () {
@@ -40,9 +39,6 @@ $(document).ready(function () {
   }
 });
 
-// ---------------------------------------------------------------------------
-// RENOVACIÓN DE PRÉSTAMOS
-// ---------------------------------------------------------------------------
 function saldoRenovacion() {
   return renovacion ? Number(renovacion.liquidacion.total) || 0 : 0;
 }
@@ -64,7 +60,6 @@ function iniciarRenovacion(id) {
     });
 }
 
-// Llena el formulario con el cliente y las condiciones del préstamo anterior
 function aplicarRenovacion() {
   const p = renovacion.prestamo;
   const numero = escaparHtml(p.numero_prestamo || p.id_prestamos);
@@ -113,7 +108,6 @@ function mostrarLiquidacion() {
   sincronizarMontoRenovacion();
 }
 
-// Monto del préstamo nuevo = saldo a renovar + dinero adicional
 function sincronizarMontoRenovacion() {
   const adicional = Math.max(0, parseFloat($("#monto_adicional").val()) || 0);
   $("#monto").val((Math.round((saldoRenovacion() + adicional) * 100) / 100).toFixed(2));
@@ -129,14 +123,12 @@ $("#monto_adicional").on("input", function () {
   if (cuotasGeneradas.length) limpiarPrestamo();
 });
 
-// Si se cambia el monto directamente, se actualiza el dinero adicional
 $("#monto").on("input", function () {
   if (!renovacion) return;
   const adicional = (parseFloat(this.value) || 0) - saldoRenovacion();
   $("#monto_adicional").val(adicional > 0 ? adicional.toFixed(2) : "");
 });
 
-// La mora e interés vencido dependen de la fecha: se recalcula la liquidación
 $("#fecha_apertura").on("change", function () {
   if (!renovacion || !this.value) return;
   $.getJSON("../ajax/Renovaciones.php", { accion: "liquidacion", id: renovacion.prestamo.id_prestamos, fecha: this.value })
@@ -210,8 +202,6 @@ if ($("#tablaSeleccionClientes").length) {
   getCliente();
 }
 
-// Si el texto parece una cédula (solo dígitos y guiones) se buscan solo los dígitos,
-// porque el documento se guarda sin guiones.
 function textoBusquedaCliente(texto) {
   const t = String(texto || "").trim();
   return /^[\d-\s]+$/.test(t) ? t.replace(/\D/g, "") : t;
@@ -339,10 +329,8 @@ function generarProyeccion() {
     return;
   }
 
-  // Trabajamos en centavos para que la suma de las cuotas cuadre exacto con el monto
   const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-  // Cálculo de desembolso neto (en una renovación se descuenta lo que se salda del préstamo anterior)
   const desembolsoNeto = r2((gastoFinanciado ? monto : monto - gastoCierre) - saldoRenovacion());
   const gastoBase = gastoFinanciado ? r2(gastoCierre / plazos) : 0;
 
@@ -366,8 +354,6 @@ function generarProyeccion() {
   let htmlRows = "";
 
   for (let i = 1; i <= plazos; i++) {
-    // Cada fecha se calcula desde la del primer pago para que no se "corra"
-    // al saltar fines de semana o al pasar por meses de 28/30 días.
     let fechaCuota;
     if (diasFrecuencia === 30) {
       const diaDeseado = fechaBase.getDate();
@@ -377,14 +363,12 @@ function generarProyeccion() {
     } else {
       fechaCuota = new Date(fechaBase.getFullYear(), fechaBase.getMonth(), fechaBase.getDate() + (i - 1) * diasFrecuencia);
     }
-    // Saltar sábados/domingos si no se cobran
     while (
       (!incSabado && fechaCuota.getDay() === 6) ||
       (!incDomingo && fechaCuota.getDay() === 0)
     ) {
       fechaCuota.setDate(fechaCuota.getDate() + 1);
     }
-    // Nunca dos cuotas el mismo día (puede pasar con frecuencia diaria y fines de semana)
     while (fechaAnterior && fechaCuota <= fechaAnterior) {
       fechaCuota.setDate(fechaCuota.getDate() + 1);
       while (
@@ -413,12 +397,10 @@ function generarProyeccion() {
       interesCuota = r2(monto * tasa);
     }
 
-    // La última cuota toma el capital restante (ajuste de centavos)
     if (i === plazos || capitalCuota > saldoCapital) {
       capitalCuota = saldoCapital;
     }
 
-    // El gasto de cierre financiado también se cuadra en la última cuota
     const gastoPorCuota = i === plazos && gastoFinanciado ? r2(gastoCierre - gastoAcumulado) : gastoBase;
     gastoAcumulado = r2(gastoAcumulado + gastoPorCuota);
 
@@ -582,12 +564,6 @@ $("#generarPrestamo").on("click", function (e) {
 
 $("#btnLimpiarPrestamo").on("click", limpiarFormulario);
 
-// function formatearMoneda(num) {
-//   return parseFloat(num).toLocaleString("en-US", {
-//     minimumFractionDigits: 2,
-//     maximumFractionDigits: 2,
-//   });
-// }
 function setIformacionCliente() {
   $("#infoDoc").text(clienteSeleccionado.numero_documento);
   $("#txtBuscarCliente").val(
@@ -599,43 +575,14 @@ function setIformacionCliente() {
   $("#infoActivos").text(clienteSeleccionado.prestamos_activos);
   $("#infoLimite").text(formatearMoneda(clienteSeleccionado.limite_disponible));
 
-  // Si ya había una tabla calculada para otro cliente, se descarta
   if (cuotasGeneradas.length > 0) {
     limpiarPrestamo();
   }
 
-  // $("#txtBuscarCliente").prop("disabled", true);
-  // $(".btnBuscarCliente").prop("disabled", true);
 }
 
 function limpiarPrestamo() {
   cuotasGeneradas = [];
-
-  // $("#infoDoc").text("---");
-  // $("#txtBuscarCliente").val("");
-  // $("#infoTel").text("---");
-  // $("#infoActivos").text("0");
-  // $("#infoLimite").text("RD$ 0.00");
-
-  // $("#tipos_cuotas_id").val("");
-  // $("#tipos_amortizacion_id").val("");
-  // $("#tipos_prestamos_id").val("");
-  // $("#monto").val("0.00");
-  // $("#seguro").prop("checked", false);
-  // $("#valor_seguro").val("0.00");
-  // $("#valor_seguro").prop("disabled", true);
-  // $("#mora").prop("checked", false);
-  // $("#valor_mora").val("0.00");
-  // $("#incluye_sabado").prop("checked", false);
-  // $("#incluye_domingo").prop("checked", false);
-  // $("#gasto_cierre_financiado").prop("checked", true);
-  // $("#txtBuscarCliente").val("");
-  // $("#txtBuscarCliente").prop("disabled", false);
-  // $(".btnBuscarCliente").prop("disabled", false);
-  // $("#filtroClienteModal").val("");
-  // $("#valor_mora").prop("disabled", true);
-  // $("#tipo_mora").prop("disabled", true);
-  // $("#tipo_mora").val("porcentual");
 
   $("#formAperturaPrestamo input, #formAperturaPrestamo select").prop(
     "disabled",
@@ -674,7 +621,6 @@ function limpiarPrestamo() {
   }
 }
 
-// Restablece la fecha de apertura (hoy) y la del primer pago (en un mes), en hora local
 function restablecerFechas() {
   const hoy = new Date();
   $("#fecha_apertura").val(fechaISO(hoy));
@@ -685,7 +631,6 @@ function restablecerFechas() {
 }
 
 function limpiarFormulario() {
-  // En una renovación, "limpiar" vuelve a las condiciones del préstamo anterior
   if (renovacion) {
     iniciarRenovacion(renovacion.prestamo.id_prestamos);
     return;
@@ -821,7 +766,6 @@ function validarFormularioProyeccion() {
     }
   }
 
-  // Renovación: el monto debe cubrir lo que se salda del préstamo anterior
   if (renovacion && !isNaN(monto) && monto + 0.005 < saldoRenovacion()) {
     marcarError(
       "#monto",

@@ -117,7 +117,6 @@ $autoPrint = isset($_GET['autoprint']) && $_GET['autoprint'] == '1';
             margin: 8px 0;
             letter-spacing: 2px;
         }
-        /* En pantallas pequeñas la hoja A4 se adapta al ancho disponible */
         @media screen and (max-width: 860px) {
             .hoja-recibo {
                 <?= $esPOS ? "max-width: calc(100% - 20px);" : "width: auto; min-height: 0; margin: 10px; padding: 16px;" ?>
@@ -174,11 +173,6 @@ $autoPrint = isset($_GET['autoprint']) && $_GET['autoprint'] == '1';
             <a href="<?= htmlspecialchars($urlWhatsApp) ?>" target="_blank" class="btn btn-outline-success btn-sm text-white">
                 <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
             </a>
-            <?php if (!empty($recibo['correo'])): ?>
-                <!-- <button type="button" class="btn btn-outline-warning btn-sm" id="btnEnviarCorreoRecibo" data-id="<?= $id_recibo ?>">
-                    <i class="fa-solid fa-envelope me-1"></i> Enviar Correo
-                </button> -->
-            <?php endif; ?>
             <button type="button" class="btn btn-secondary btn-sm" onclick="window.close()">
                 Cerrar
             </button>

@@ -1,4 +1,3 @@
-// Pantalla de Renovaciones: préstamos activos para renovar e historial
 $(function () {
   const URL_AJAX = "../ajax/Renovaciones.php";
   let elegibles = [];
@@ -20,7 +19,6 @@ $(function () {
   };
   const numeroPrestamo = (n, id) => escaparHtml(n || id);
 
-  // ----------------------------------------------------------------- Elegibles
   const tablaElegibles = $("#tablaElegibles").DataTable({
     data: [],
     autoWidth: false,
@@ -120,7 +118,6 @@ $(function () {
       });
   }
 
-  // ----------------------------------------------------------------- Historial
   const tablaHistorial = $("#tablaHistorial").DataTable({
     data: [],
     autoWidth: false,
@@ -168,7 +165,6 @@ $(function () {
     $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
   });
 
-  // ----------------------------------------------------------------- Liquidación
   const modalLiquidacion = new bootstrap.Modal(document.getElementById("modalLiquidacion"));
 
   $("#tablaElegibles").on("click", ".btn-liquidacion", function () {

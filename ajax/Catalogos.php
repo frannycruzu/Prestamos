@@ -1,12 +1,4 @@
 <?php
-/**
- * Mantenimiento de las tablas auxiliares (catálogos) del sistema:
- * Tipos de Préstamo, Tipos de Documento y Métodos de Pago.
- *
- * Las columnas de cada tabla se leen de la base de datos, así que si a una
- * tabla se le agrega un campo (por ejemplo "dias" o "descripcion") aparece
- * solo en el formulario sin tener que tocar este archivo.
- */
 require_once __DIR__ . '/../config/auth.php';
 requerirSesionAjax();
 require_once __DIR__ . '/../config/conexion.php';
@@ -34,7 +26,6 @@ const CATALOGOS = [
         'etiqueta'  => 'Nombre del documento',
         'icono'     => 'fa-id-card',
         'uso'       => [['tabla' => 'clientes', 'columna' => 'tipos_documentos_id', 'etiqueta' => 'clientes']],
-        // La Cédula (id 1) tiene validación especial en el sistema: no se puede desactivar ni borrar
         'protegidos' => [1 => 'La Cédula la usa el sistema para validar documentos; no se puede desactivar ni eliminar.'],
     ],
     'formas_pago' => [
@@ -50,7 +41,6 @@ const CATALOGOS = [
     ],
 ];
 
-// Columnas de auditoría que el sistema llena solo y no se muestran en el formulario
 const COLUMNAS_AUDITORIA = '/^(usuario_|fecha_|created_|updated_|deleted_)/i';
 
 function responder(array $datos, int $codigo = 200): void
@@ -74,7 +64,6 @@ function catalogoSolicitado(): array
     return CATALOGOS[$clave] + ['clave' => $clave];
 }
 
-/** Lee las columnas reales de la tabla desde information_schema. */
 function columnasTabla(DB $con, string $tabla): array
 {
     static $cache = [];
@@ -102,7 +91,6 @@ function tieneColumna(DB $con, string $tabla, string $columna): bool
     return isset(columnasTabla($con, $tabla)[$columna]);
 }
 
-/** Convierte "dias_gracia" en "Días gracia" para usarlo como etiqueta. */
 function etiquetaCampo(string $columna, string $comentario = ''): string
 {
     if (trim($comentario) !== '') {
@@ -122,7 +110,6 @@ function etiquetaCampo(string $columna, string $comentario = ''): string
     return mb_strtoupper(mb_substr($texto, 0, 1)) . mb_substr($texto, 1);
 }
 
-/** Valor por defecto real (MariaDB devuelve el texto "NULL" y comillas en los textos). */
 function defectoColumna(array $c): ?string
 {
     $d = $c['COLUMN_DEFAULT'];
@@ -132,7 +119,6 @@ function defectoColumna(array $c): ?string
     return trim($d, "'");
 }
 
-/** Describe los campos editables (además del nombre) para construir el formulario. */
 function camposExtra(DB $con, array $cat): array
 {
     $campos = [];
@@ -174,7 +160,6 @@ function camposExtra(DB $con, array $cat): array
     return $campos;
 }
 
-/** Referencias válidas (solo las que existen en la base de datos). */
 function usosValidos(DB $con, array $cat): array
 {
     return array_values(array_filter($cat['uso'], fn($u) => tieneColumna($con, $u['tabla'], $u['columna'])));
@@ -206,7 +191,6 @@ try {
         error('No se encontró la tabla "' . $cat['tabla'] . '" en la base de datos.', 500);
     }
 
-    // Todo lo que cambia datos es solo para administradores
     if (in_array($accion, ['guardar', 'cambiarEstado', 'eliminar'], true)) {
         requerirAdminAjax();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -215,7 +199,6 @@ try {
     }
 
     switch ($accion) {
-        // ---------------------------------------------------------------
         case 'esquema':
             $nombreCol = columnasTabla($con, $cat['tabla'])[$cat['nombre']];
             responder([
@@ -232,7 +215,6 @@ try {
                 'tieneFecha'   => tieneColumna($con, $cat['tabla'], 'fecha_creacion'),
             ]);
 
-        // ---------------------------------------------------------------
         case 'listar':
             $subconsultas = [];
             foreach (usosValidos($con, $cat) as $i => $u) {
@@ -255,7 +237,6 @@ try {
             unset($f);
             responder(['estatus' => 1, 'data' => $filas]);
 
-        // ---------------------------------------------------------------
         case 'guardar':
             $id = (int) ($_POST['id'] ?? 0);
             $nombre = preg_replace('/\s+/u', ' ', trim((string) ($_POST['nombre'] ?? '')));
@@ -280,7 +261,6 @@ try {
                 error("Ya existe un {$cat['singular']} con el nombre \"$nombre\".");
             }
 
-            // Campos adicionales detectados en la tabla
             $valores = [$cat['nombre'] => $nombre];
             $extras = $_POST['extras'] ?? [];
             if (!is_array($extras)) {
@@ -326,7 +306,6 @@ try {
                 $valores[$campo['nombre']] = $valor;
             }
 
-            // Un catálogo de préstamos con "dias" en 0 no tiene sentido
             if (array_key_exists('dias', $valores) && $valores['dias'] !== null && (int) $valores['dias'] <= 0) {
                 error('Los días deben ser mayores que 0.');
             }
@@ -376,7 +355,6 @@ try {
             );
             responder(['estatus' => 1, 'mensaje' => ucfirst($cat['singular']) . ' registrado correctamente.', 'id' => (int) $con->getLastInsertId()]);
 
-        // ---------------------------------------------------------------
         case 'cambiarEstado':
             if (!$tieneEstado) {
                 error('Esta tabla no tiene campo de estado.');
@@ -413,7 +391,6 @@ try {
                 'mensaje' => ucfirst($cat['singular']) . ($nuevo === '1' ? ' activado.' : ' desactivado. Ya no aparecerá en las opciones nuevas, pero los registros anteriores se mantienen.'),
             ]);
 
-        // ---------------------------------------------------------------
         case 'eliminar':
             $id = (int) ($_POST['id'] ?? 0);
             if (!buscarRegistro($con, $cat, $id)) {

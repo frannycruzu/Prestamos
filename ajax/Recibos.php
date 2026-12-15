@@ -5,7 +5,6 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../funciones.php';
 
-
 $con = new DB();
 $usuario_id = (int)($_SESSION['id_usuario'] ?? 0);
 
@@ -297,7 +296,6 @@ if (isset($_POST['procesarCobro'])) {
             $n_futuras = count($cuotasFuturas);
 
             if ($nuevo_capital_total <= 0) {
-                // Se saldó todo el capital: las cuotas futuras quedan solo con seguro y gasto de cierre
                 foreach ($cuotasFuturas as $cf) {
                     $resto = round((float)$cf['seguro'] + (float)$cf['gasto_cierre'], 2);
                     $est_c = ($resto <= 0) ? 'Pagada' : 'Pendiente';
@@ -308,9 +306,8 @@ if (isset($_POST['procesarCobro'])) {
                     );
                 }
             } elseif ($n_futuras > 0) {
-                // Misma tasa por período que se usó al abrir el préstamo (aperturaPrestamo.js)
                 $i = (float)$prestamo['tasa'] / 100;
-                $tipoAmort = (int)$prestamo['tipos_amortizacion_id']; // 1 = Cuota fija, 2 = Capital fijo, 3 = Interés simple
+                $tipoAmort = (int)$prestamo['tipos_amortizacion_id'];
                 $cuota_fija_base = ($tipoAmort === 1 && $i > 0)
                     ? round($nuevo_capital_total * $i / (1 - pow(1 + $i, -$n_futuras)), 2)
                     : 0;
@@ -363,8 +360,6 @@ if (isset($_POST['procesarCobro'])) {
         $resRest = $con->select("SELECT COALESCE(SUM(balance), 0) AS bal_restante FROM prestamos_cuotas WHERE prestamos_id = ?", "i", [$prestamo_id])[0];
         $balance_posterior = round((float)$resRest['bal_restante'], 2);
 
-        // Si ya no queda balance en ninguna cuota, el préstamo queda saldado
-        // (también absorbe diferencias de centavos por redondeo en el capital).
         $estado_prestamo = ($balance_posterior <= 0.00) ? 0 : 1;
         if ($estado_prestamo === 0) {
             $nuevo_cap_prestamo = 0.00;

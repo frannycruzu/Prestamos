@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/auth.php';
 requerirSesionPagina();
 
-$ventana = "Consulta de Recibos";
+$ventana = "Historial de Recibos";
 $tituloPagina = $ventana . " | CrediGest";
 ?>
 <!DOCTYPE html>
@@ -236,7 +236,7 @@ $tituloPagina = $ventana . " | CrediGest";
     </div>
 
     <?php include '../scripts.php'; ?>
-    <script src="../src/js/consultarRecibos.js"></script>
+    <script src="../src/js/consultarRecibos.js?v=<?= APP_VERSION ?>"></script>
 </body>
 
 </html>
