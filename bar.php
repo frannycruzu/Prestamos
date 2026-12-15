@@ -43,8 +43,8 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">
-                    <i class="fas fa-sync-alt menu-icon"></i> Renovaciones <small class="ms-auto badge bg-secondary">Pronto</small>
+                <a href="<?= BASE_URL ?>/Prestamos/renovaciones.php" class="nav-link" data-vista="prestamos-renovaciones">
+                    <i class="fas fa-sync-alt menu-icon"></i> Renovaciones
                 </a>
             </li>
             <li class="nav-item">

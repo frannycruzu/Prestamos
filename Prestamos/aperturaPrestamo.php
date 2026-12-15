@@ -41,10 +41,45 @@ $tituloPagina = $ventana . " | CrediGest";
 
                     <div class="container-fluid">
                         <div class="d-flex justify-content-between align-items-center mb-3 mt-1">
-                            <h4 class="mb-0 fw-bold text-dark">
+                            <h4 class="mb-0 fw-bold text-dark" id="tituloApertura">
                                 <i class="fas fa-hand-holding-usd text-primary me-2"></i>Apertura de Nuevo Préstamo
                             </h4>
 
+                        </div>
+
+                        <!-- Panel de renovación (solo visible al renovar un préstamo) -->
+                        <div class="card border-primary shadow-sm mb-3 d-none" id="panelRenovacion">
+                            <div class="card-header bg-primary text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <span class="fw-semibold"><i class="fas fa-sync-alt me-2"></i>Renovando el préstamo <span id="renNumero">#</span></span>
+                                <a href="renovaciones.php" class="btn btn-sm btn-light"><i class="fas fa-times me-1"></i>Cancelar renovación</a>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-12 col-xl-6">
+                                        <div class="row row-cols-2 row-cols-sm-3 g-2 small">
+                                            <div class="col"><span class="text-muted d-block">Capital pendiente</span><strong id="renCapital">RD$ 0.00</strong></div>
+                                            <div class="col"><span class="text-muted d-block">Interés vencido</span><strong id="renInteres">RD$ 0.00</strong></div>
+                                            <div class="col"><span class="text-muted d-block">Mora</span><strong id="renMora" class="text-danger">RD$ 0.00</strong></div>
+                                            <div class="col"><span class="text-muted d-block">Seguro vencido</span><strong id="renSeguro">RD$ 0.00</strong></div>
+                                            <div class="col"><span class="text-muted d-block">Gasto de cierre pend.</span><strong id="renGasto">RD$ 0.00</strong></div>
+                                            <div class="col"><span class="text-muted d-block">Cuotas atrasadas</span><strong id="renAtraso">0</strong></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6 col-xl-3">
+                                        <div class="p-2 rounded bg-primary-subtle border border-primary-subtle text-center">
+                                            <small class="text-primary-emphasis d-block">Saldo para renovar</small>
+                                            <span class="fs-5 fw-bold text-primary-emphasis" id="renTotal">RD$ 0.00</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6 col-xl-3">
+                                        <label for="monto_adicional" class="form-label fw-semibold small mb-1">Dinero adicional para el cliente (RD$)</label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="monto_adicional" placeholder="0.00">
+                                    </div>
+                                </div>
+                                <small class="text-muted d-block mt-2"><i class="fas fa-info-circle me-1"></i>
+                                    El monto del préstamo nuevo = saldo para renovar + dinero adicional. Al generarlo, el préstamo anterior queda como <strong>Renovado</strong>.
+                                </small>
+                            </div>
                         </div>
 
                         <form id="formAperturaPrestamo" autocomplete="off">
@@ -341,7 +376,7 @@ $tituloPagina = $ventana . " | CrediGest";
 
     ?>
 
-    <script src="../src/js/aperturaPrestamo.js"></script>
+    <script src="../src/js/aperturaPrestamo.js?v=20261215"></script>
 
 
 
