@@ -185,3 +185,54 @@ function estadoCuotaRenovada(DB $con): string
     }
     return ((int) $c['CHARACTER_MAXIMUM_LENGTH'] >= 8) ? 'Renovada' : 'Pagada';
 }
+
+function numeroEnLetras(float $monto): string
+{
+    $entero = (int) floor(round($monto, 2));
+    $centavos = (int) round(($monto - $entero) * 100);
+    $texto = $entero === 0 ? 'cero' : enterosEnLetras($entero);
+    $texto = apocoparUno($texto);
+    $moneda = $entero === 1 ? 'peso' : 'pesos';
+    if ($entero >= 1000000 && $entero % 1000000 === 0) {
+        $moneda = 'de pesos';
+    }
+    return mb_strtoupper(mb_substr($texto, 0, 1)) . mb_substr($texto, 1) . " $moneda con " . str_pad((string) $centavos, 2, '0', STR_PAD_LEFT) . '/100';
+}
+
+function apocoparUno(string $texto): string
+{
+    return preg_replace(['/veintiuno$/', '/uno$/'], ['veintiún', 'un'], $texto);
+}
+
+function enterosEnLetras(int $n): string
+{
+    $unidades = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
+        'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte',
+        'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
+    $decenas = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+    $centenas = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+
+    if ($n >= 1000000) {
+        $millones = intdiv($n, 1000000);
+        $resto = $n % 1000000;
+        $txt = $millones === 1 ? 'un millón' : apocoparUno(enterosEnLetras($millones)) . ' millones';
+        return trim($txt . ($resto ? ' ' . enterosEnLetras($resto) : ''));
+    }
+    if ($n >= 1000) {
+        $miles = intdiv($n, 1000);
+        $resto = $n % 1000;
+        $txt = $miles === 1 ? 'mil' : apocoparUno(enterosEnLetras($miles)) . ' mil';
+        return trim($txt . ($resto ? ' ' . enterosEnLetras($resto) : ''));
+    }
+    if ($n >= 100) {
+        if ($n === 100) {
+            return 'cien';
+        }
+        $resto = $n % 100;
+        return trim($centenas[intdiv($n, 100)] . ($resto ? ' ' . enterosEnLetras($resto) : ''));
+    }
+    if ($n < 30) {
+        return $unidades[$n];
+    }
+    return $decenas[intdiv($n, 10)] . ($n % 10 ? ' y ' . $unidades[$n % 10] : '');
+}
