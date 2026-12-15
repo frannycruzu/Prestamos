@@ -48,13 +48,25 @@ $(function () {
   }
 
   // Marca como activa la opción del menú que corresponde a la página actual
+  // Si el enlace lleva parámetros (?catalogo=...), también deben coincidir.
   const rutaActual = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+  const parametrosActuales = new URLSearchParams(window.location.search);
   $sidebar.find(".nav-link[href]").each(function () {
     const href = $(this).attr("href");
     if (!href || href.charAt(0) === "#") return;
-    const ruta = new URL(href, window.location.href).pathname.toLowerCase();
-    if (ruta === rutaActual) {
-      $(this).addClass("active");
+    const destino = new URL(href, window.location.href);
+    if (destino.pathname.toLowerCase() !== rutaActual) return;
+    let coincide = true;
+    destino.searchParams.forEach(function (valor, clave) {
+      if (parametrosActuales.get(clave) !== valor) coincide = false;
+    });
+    if (!coincide) return;
+    $(this).addClass("active");
+    // Abre el submenú que contiene la opción activa
+    const $submenu = $(this).closest(".collapse");
+    if ($submenu.length) {
+      $submenu.addClass("show");
+      $sidebar.find(`[href="#${$submenu.attr("id")}"]`).attr("aria-expanded", "true").removeClass("collapsed");
     }
   });
 

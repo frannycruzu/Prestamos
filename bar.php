@@ -76,13 +76,13 @@
                 <div class="collapse submenu" id="menuCatalogos">
                     <ul class="nav flex-column">
                         <li class="nav-item">
-                            <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">Tipos de Préstamo</a>
+                            <a href="<?= BASE_URL ?>/Configuracion/tablasAuxiliares.php?catalogo=tipos_prestamos" class="nav-link">Tipos de Préstamo</a>
                         </li>
                         <li class="nav-item">
-                            <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">Tipos de Documento</a>
+                            <a href="<?= BASE_URL ?>/Configuracion/tablasAuxiliares.php?catalogo=tipos_documentos" class="nav-link">Tipos de Documento</a>
                         </li>
                         <li class="nav-item">
-                            <a href="#" class="nav-link disabled opacity-50" aria-disabled="true" tabindex="-1" title="Próximamente">Métodos de Pago</a>
+                            <a href="<?= BASE_URL ?>/Configuracion/tablasAuxiliares.php?catalogo=formas_pago" class="nav-link">Métodos de Pago</a>
                         </li>
                     </ul>
                 </div>

@@ -443,7 +443,7 @@ $tituloPagina = ($id_cliente > 0 ? 'Editar Expediente' : 'Registrar Cliente/Gara
     <?php include("../Modals/nuevoGarante.php"); ?>
     <?php include("../Modals/buscarGarante.php"); ?>
     <?php include("../scripts.php"); ?>
-    <script src="../src/js/mantenimientoCliente.js?v=20261212-1"></script>
+    <script src="../src/js/mantenimientoCliente.js?v=20261215"></script>
 </body>
 
 </html>

@@ -78,9 +78,10 @@ function validarPersonaGarante($persona, $clientProfile)
 
     $documento = (string) $persona['numero_documento'];
     $tipoDocumento = (int) $persona['tipos_documentos_id'];
+    // Cédula (id 1): 11 dígitos. Pasaporte y cualquier otro tipo agregado en Tablas Auxiliares: alfanumérico de 1 a 13
     $documentoValido = $tipoDocumento === 1
         ? ctype_digit($documento) && strlen($documento) === 11
-        : ($tipoDocumento === 2 && preg_match('/^[a-zA-Z0-9]{1,13}$/', $documento) === 1);
+        : ($tipoDocumento > 1 && preg_match('/^[a-zA-Z0-9]{1,13}$/', $documento) === 1);
     if (!$documentoValido ||
         !validarNombreCliente(trim((string) $persona['nombres_cliente'])) ||
         !validarNombreCliente(trim((string) $persona['apellidos_clientes']))) {
@@ -175,6 +176,20 @@ function documentoEnUso($con, $documento, $idExcluir = 0)
     return !empty($registros);
 }
 
+// Tipos de documento activos; si un cliente usa uno desactivado, se agrega para no perder su valor al editar
+function documentosActivos($con)
+{
+    $tieneEstado = $con->select("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tipos_documentos' AND COLUMN_NAME = 'estado'");
+    if (!$tieneEstado) {
+        return $con->select("SELECT id_tipo_documento, nombre_documento FROM tipos_documentos ORDER BY nombre_documento") ?: array();
+    }
+    return $con->select(
+        "SELECT id_tipo_documento, nombre_documento, estado FROM tipos_documentos
+         WHERE estado = 1 OR id_tipo_documento IN (SELECT DISTINCT tipos_documentos_id FROM clientes)
+         ORDER BY estado DESC, nombre_documento"
+    ) ?: array();
+}
+
 // Devuelve los catalogos necesarios para completar los selectores del formulario
 if (isset($_GET['getCatalogosCliente'])) {
     if (!isset($_SESSION['user_login_status']) || $_SESSION['user_login_status'] != 1) {
@@ -182,7 +197,7 @@ if (isset($_GET['getCatalogosCliente'])) {
     }
     $con = new DB();
     responderCliente('ok', '', array(
-        'documentos' => $con->select("SELECT id_tipo_documento, nombre_documento FROM tipos_documentos ORDER BY nombre_documento") ?: array(),
+        'documentos' => documentosActivos($con),
         'nacionalidades' => $con->select("SELECT id_nacionalidad, descripcion_nacionalidad FROM nacionalidades ORDER BY descripcion_nacionalidad") ?: array()
     ));
 }

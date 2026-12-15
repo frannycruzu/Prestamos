@@ -178,7 +178,9 @@ if (isset($_POST['getTipoPago'])) {
 }
 if (isset($_POST['getFormasPago'])) {
     $con = new DB();
-    $tipos_cuotas = $con->select("SELECT * FROM formas_pago");
+    // Solo los métodos de pago activos (si la tabla tiene columna estado)
+    $tieneEstado = $con->select("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'formas_pago' AND COLUMN_NAME = 'estado'");
+    $tipos_cuotas = $con->select("SELECT * FROM formas_pago" . ($tieneEstado ? " WHERE estado = 1" : "") . " ORDER BY descripcion");
     echo json_encode(array('data' => $tipos_cuotas));
 }
 

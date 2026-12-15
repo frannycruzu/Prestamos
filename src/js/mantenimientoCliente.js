@@ -151,7 +151,7 @@ $(function () {
         : "modal_garante_tipos_documentos_id";
       valid = documentoValido(
         raw,
-        $("#" + selectorId).find(":selected").text().trim(),
+        esOpcionCedula($("#" + selectorId).find(":selected")[0]) ? "Cédula" : "Otro",
       );
     }
     if (valid && raw !== "" && $field.hasClass("solo-letras")) {
@@ -514,7 +514,9 @@ $(function () {
     );
     rows.forEach(function (row) {
       $select.append(
-        $("<option>").val(row[idField]).text(row[labelField]),
+        $("<option>").val(row[idField]).text(
+          row[labelField] + (row.estado !== undefined && String(row.estado) === "0" ? " (inactivo)" : ""),
+        ),
       );
     });
   }
@@ -561,7 +563,7 @@ $(function () {
 
   // Aplica el formato correspondiente al tipo de documento seleccionado
   function formatDocument($input, $typeSelect) {
-    const type = $typeSelect.find(":selected").text().trim();
+    const type = esOpcionCedula($typeSelect.find(":selected")[0]) ? "Cédula" : "Otro";
     const input = String($input.val() || "");
 
     if (type !== "Cédula") {
@@ -587,7 +589,7 @@ $(function () {
   // Devuelve el documento sin separadores para enviarlo al servidor
   function normalizedDocument($input, $typeSelect) {
     formatDocument($input, $typeSelect);
-    const type = $typeSelect.find(":selected").text().trim();
+    const type = esOpcionCedula($typeSelect.find(":selected")[0]) ? "Cédula" : "Otro";
     const input = String($input.val() || "");
     return type === "Cédula"
       ? input.replace(/\D/g, "")
