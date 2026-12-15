@@ -71,9 +71,15 @@ CSS para el Slider de Rango Doble
 }
 
 div.dt-container .dt-layout-table > .dt-layout-cell,
-div.dt-container .dt-layout-row.dt-layout-table {
+div.dt-container .dt-layout-row.dt-layout-table,
+div.dt-container div:has(> table.dataTable) {
     overflow-x: auto;
+    min-width: 0;
     -webkit-overflow-scrolling: touch;
+}
+
+div.dt-container div:has(> table.dataTable) {
+    display: block !important;
 }
 
 div.dt-container table.dataTable {

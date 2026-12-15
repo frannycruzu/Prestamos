@@ -90,14 +90,14 @@ $tituloPagina = $ventana . " | CrediGest";
                             <div class="card shadow-sm mb-3">
                                 <div class="card-body">
                                     <div class="row g-3 align-items-end">
-                                        <div class="col-12 col-md-5">
+                                        <div class="col-12 col-xl-5">
                                             <label for="filtroRenovacion" class="form-label fw-semibold">Buscar</label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="fas fa-search"></i></span>
                                                 <input type="search" id="filtroRenovacion" class="form-control" placeholder="Cliente, cédula o número de préstamo...">
                                             </div>
                                         </div>
-                                        <div class="col-6 col-md-3">
+                                        <div class="col-6 col-md-4 col-xl-3">
                                             <label for="filtroAtraso" class="form-label fw-semibold">Situación</label>
                                             <select id="filtroAtraso" class="form-select">
                                                 <option value="">Todos</option>
@@ -105,7 +105,7 @@ $tituloPagina = $ventana . " | CrediGest";
                                                 <option value="atraso">Con atraso</option>
                                             </select>
                                         </div>
-                                        <div class="col-6 col-md-2">
+                                        <div class="col-6 col-md-4 col-xl-2">
                                             <label for="filtroAvance" class="form-label fw-semibold">Avance mínimo</label>
                                             <select id="filtroAvance" class="form-select">
                                                 <option value="0">Cualquiera</option>
@@ -114,7 +114,7 @@ $tituloPagina = $ventana . " | CrediGest";
                                                 <option value="75">75% pagado</option>
                                             </select>
                                         </div>
-                                        <div class="col-12 col-md-2 d-grid">
+                                        <div class="col-12 col-md-4 col-xl-2 d-grid">
                                             <button type="button" id="btnLimpiarRenovacion" class="btn btn-outline-secondary">
                                                 <i class="fas fa-eraser me-1"></i>Limpiar
                                             </button>

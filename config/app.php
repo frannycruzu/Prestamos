@@ -10,7 +10,7 @@ if (!defined('APP_CONFIG_CARGADA')) {
 
     $baseUrl = $_ENV['APP_BASE_URL'] ?? getenv('APP_BASE_URL') ?: '/sistema-prestamos';
     define('BASE_URL', rtrim($baseUrl, '/'));
-    define('APP_VERSION', '20261216');
+    define('APP_VERSION', '20261216b');
 
     date_default_timezone_set($_ENV['APP_TIMEZONE'] ?? 'America/Santo_Domingo');
 }
